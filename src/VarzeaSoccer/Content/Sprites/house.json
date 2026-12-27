@@ -1,0 +1,20 @@
+{
+ "name": "house",
+ "size": [
+  150,
+  104
+ ],
+ "pivot": [
+  75,
+  103
+ ],
+ "columns": 6,
+ "rows": 1,
+ "animations": {
+  "stand": {
+   "fps": 1,
+   "first": 0,
+   "count": 6
+  }
+ }
+}

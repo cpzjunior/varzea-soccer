@@ -1,0 +1,35 @@
+{
+ "name": "cow",
+ "size": [
+  116,
+  84
+ ],
+ "pivot": [
+  52,
+  72
+ ],
+ "columns": 10,
+ "rows": 1,
+ "animations": {
+  "graze": {
+   "fps": 2,
+   "first": 0,
+   "count": 2
+  },
+  "stand": {
+   "fps": 1.5,
+   "first": 2,
+   "count": 2
+  },
+  "walk": {
+   "fps": 7,
+   "first": 4,
+   "count": 4
+  },
+  "offended": {
+   "fps": 3,
+   "first": 8,
+   "count": 2
+  }
+ }
+}

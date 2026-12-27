@@ -1,0 +1,30 @@
+{
+ "name": "fan",
+ "size": [
+  44,
+  48
+ ],
+ "pivot": [
+  22,
+  46
+ ],
+ "columns": 5,
+ "rows": 1,
+ "animations": {
+  "idle": {
+   "fps": 1,
+   "first": 0,
+   "count": 2
+  },
+  "jump": {
+   "fps": 7,
+   "first": 2,
+   "count": 2
+  },
+  "grief": {
+   "fps": 1,
+   "first": 4,
+   "count": 1
+  }
+ }
+}

@@ -1,0 +1,182 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using VarzeaSoccer.Core;
+using VarzeaSoccer.Core.Ai;
+using VarzeaSoccer.Core.Teams;
+using Xunit;
+
+namespace VarzeaSoccer.Tests;
+
+public class TeamCatalogTests
+{
+    [Fact]
+    public void Tags_are_unique_and_have_three_letters()
+    {
+        Assert.Equal(TeamCatalog.All.Count, TeamCatalog.All.Select(team => team.Tag).Distinct().Count());
+        Assert.All(TeamCatalog.All, team => Assert.Matches("^[A-Z]{3}$", team.Tag));
+    }
+
+    [Fact]
+    public void In_every_match_the_kits_can_be_told_apart()
+    {
+        foreach (var home in TeamCatalog.All)
+        {
+            foreach (var away in TeamCatalog.All.Where(team => team != home))
+            {
+                var kits = Kit.Choose(home, away);
+                Assert.Equal(home.FirstKit, kits.Home);
+                Assert.False(Kit.Clash(kits.Home, kits.Away), $"{home.Tag} x {away.Tag}: {kits}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Visitors_only_change_when_they_have_to()
+    {
+        var lampreia = TeamCatalog.Find("LAM")!;
+        var riverLeche = TeamCatalog.Find("LEC")!;
+        var pinscher = TeamCatalog.Find("PIN")!;
+
+        Assert.Equal((KitColor.White, KitColor.Red), Kit.Choose(lampreia, riverLeche));
+        Assert.Equal((KitColor.White, KitColor.Black), Kit.Choose(riverLeche, lampreia));
+        Assert.Equal((KitColor.White, KitColor.Blue), Kit.Choose(lampreia, pinscher));
+    }
+}
+
+public class FormationTests
+{
+    [Fact]
+    public void Both_teams_mirror_each_other_in_every_size()
+    {
+        for (var size = MatchRules.MinPlayers; size <= MatchRules.MaxPlayers; size++)
+        {
+            for (var i = 0; i < size; i++)
+            {
+                var left = Formation.Position(Pitch.Dirt, Side.Left, i, size);
+                var right = Formation.Position(Pitch.Dirt, Side.Right, i, size);
+                Assert.Equal(Pitch.Dirt.Width, left.X + right.X, 2);
+                Assert.Equal(left.Y, right.Y);
+                Assert.True(left.X < Pitch.Dirt.Width / 2f);
+            }
+        }
+    }
+}
+
+public class SquadTests
+{
+    [Fact]
+    public void Control_follows_the_ball_and_the_pass_button_changes_player()
+    {
+        var input = default(HumanInput);
+        var squad = new HumanSquad(() => input, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        var player = lab.Start();
+        lab.Run(Lab.Step);
+        Assert.Equal(player, squad.Selected);
+
+        lab.Match.GiveBall(lab.Match.Team(Side.Right)[1]);
+        lab.Run(Lab.Step);
+        var before = squad.Selected;
+        input = default(HumanInput) with { PassPressed = true };
+        lab.Run(Lab.Step);
+
+        Assert.NotEqual(before, squad.Selected);
+        Assert.False(squad.Selected!.IsKeeper);
+    }
+
+    [Fact]
+    public void Two_defenders_react_to_a_rival_running_at_them()
+    {
+        var lab = new Lab(right: new CpuSquad(CpuProfile.Regular, 3));
+        var player = lab.Start();
+        var rivals = lab.Match.Team(Side.Right);
+        lab.Give(player, new Vector2(500f, 260f));
+        rivals[1].Position = new Vector2(700f, 220f);
+        rivals[2].Position = new Vector2(760f, 330f);
+        rivals[3].Position = new Vector2(1000f, 60f);
+        rivals[4].Position = new Vector2(1000f, 460f);
+        lab.Run(0.9f);
+
+        // One goes for the ball, and the next one steps up to cover instead of running home.
+        Assert.True(Vector2.Distance(rivals[1].Position, player.Position) < 70f);
+        Assert.True(rivals[2].Position.X < 700f);
+    }
+
+    [Fact]
+    public void Somebody_else_goes_when_the_controlled_player_stands_still()
+    {
+        var squad = new HumanSquad(() => default, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        lab.Start();
+        lab.Give(lab.Match.Team(Side.Right)[1], new Vector2(500f, 300f));
+        lab.Match.Team(Side.Left)[1].Position = new Vector2(400f, 300f);
+        lab.Match.Team(Side.Left)[2].Position = new Vector2(330f, 200f);
+        lab.Run(3f, () => lab.Match.Carrier?.Side == Side.Left);
+
+        Assert.Equal(Side.Left, lab.Match.Carrier?.Side);
+    }
+
+    [Fact]
+    public void Marking_chases_and_steals_but_does_not_turn_into_a_shot()
+    {
+        var input = default(HumanInput);
+        var squad = new HumanSquad(() => input, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        lab.Start();
+        var rival = lab.Match.Team(Side.Right)[1];
+        lab.Give(rival, new Vector2(600f, 300f));
+        foreach (var mate in lab.Match.Team(Side.Left).Skip(2))
+        {
+            mate.Position = new Vector2(80f, 60f + mate.Index * 50f);
+        }
+
+        var marker = lab.Match.Team(Side.Left)[1];
+        marker.Position = new Vector2(480f, 300f);
+        input = default(HumanInput) with { ShootHeld = true };
+        lab.Run(3f, () => lab.Match.Carrier?.Side == Side.Left);
+        Assert.Equal(marker, lab.Match.Carrier);
+
+        // Still holding the button: no charge until it is released and pressed again.
+        lab.Run(0.3f);
+        Assert.Equal(0f, marker.Charge);
+        input = default;
+        lab.Run(Lab.Step * 2f);
+        Assert.Equal(marker, lab.Match.Carrier);
+        input = default(HumanInput) with { ShootHeld = true };
+        lab.Run(0.2f);
+        Assert.True(marker.Charge > 0f);
+    }
+
+    [Fact]
+    public void Better_profiles_win_more()
+    {
+        static int Difference(CpuProfile left, CpuProfile right)
+        {
+            var total = 0;
+            for (var seed = 0; seed < 8; seed++)
+            {
+                var lab = new Lab(MatchRules.Default with { HalfSeconds = 60f }, new CpuSquad(left, seed), new CpuSquad(right, seed + 50));
+                lab.Run(400f, () => lab.Match.Phase == MatchPhase.Finished);
+                total += lab.Match.LeftGoals - lab.Match.RightGoals;
+            }
+
+            return total;
+        }
+
+        Assert.True(Difference(CpuProfile.Regular, CpuProfile.Rookie) > 5);
+        Assert.True(Difference(CpuProfile.Legend, CpuProfile.Regular) > 5);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(7)]
+    public void Every_team_size_plays_a_whole_match(int size)
+    {
+        var lab = new Lab(MatchRules.Default with { PlayersPerSide = size, HalfSeconds = 30f }, new CpuSquad(CpuProfile.Regular, 1), new CpuSquad(CpuProfile.Regular, 2));
+        lab.Run(200f, () => lab.Match.Phase == MatchPhase.Finished);
+
+        Assert.Equal(MatchPhase.Finished, lab.Match.Phase);
+        Assert.All(lab.Match.Team(Side.Left), player => Assert.False(float.IsNaN(player.Position.X)));
+    }
+}

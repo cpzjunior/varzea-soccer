@@ -1,0 +1,20 @@
+{
+ "name": "boot",
+ "size": [
+  36,
+  36
+ ],
+ "pivot": [
+  18,
+  24
+ ],
+ "columns": 8,
+ "rows": 1,
+ "animations": {
+  "spin": {
+   "fps": 16,
+   "first": 0,
+   "count": 8
+  }
+ }
+}

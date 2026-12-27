@@ -1,0 +1,20 @@
+{
+ "name": "ball",
+ "size": [
+  28,
+  28
+ ],
+ "pivot": [
+  14,
+  23
+ ],
+ "columns": 6,
+ "rows": 1,
+ "animations": {
+  "roll": {
+   "fps": 8,
+   "first": 0,
+   "count": 6
+  }
+ }
+}

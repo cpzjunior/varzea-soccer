@@ -1,0 +1,20 @@
+{
+ "name": "seller",
+ "size": [
+  104,
+  88
+ ],
+ "pivot": [
+  46,
+  77
+ ],
+ "columns": 4,
+ "rows": 1,
+ "animations": {
+  "walk": {
+   "fps": 6,
+   "first": 0,
+   "count": 4
+  }
+ }
+}

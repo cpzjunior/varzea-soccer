@@ -1,0 +1,20 @@
+{
+ "name": "digits",
+ "size": [
+  18,
+  24
+ ],
+ "pivot": [
+  9,
+  23
+ ],
+ "columns": 10,
+ "rows": 1,
+ "animations": {
+  "digit": {
+   "fps": 1,
+   "first": 0,
+   "count": 10
+  }
+ }
+}

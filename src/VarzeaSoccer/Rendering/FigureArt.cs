@@ -1,0 +1,233 @@
+using System;
+using Microsoft.Xna.Framework;
+using VarzeaSoccer.Core;
+using VarzeaSoccer.Core.Chaos;
+
+namespace VarzeaSoccer.Rendering;
+
+/// <summary>
+/// Chooses the sprite, the animation and the colors of everything that stands on the pitch.
+/// The drawings themselves are in <c>Content/Sprites</c>.
+/// </summary>
+public static class FigureArt
+{
+    /// <summary>The feet are drawn a little below the center of the body.</summary>
+    private const float FeetOffset = 9f;
+
+    private static readonly string[] Bodies = { "player", "player_thin", "player_short" };
+
+    // Nobody agreed on the numbers before buying the shirts.
+    private static readonly int[] LeftNumbers = { 1, 10, 9, 51, 7, 99, 8 };
+    private static readonly int[] RightNumbers = { 1, 11, 13, 77, 5, 40, 33 };
+
+    /// <summary>Draws a player.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of the body.</param>
+    /// <param name="player">Who.</param>
+    /// <param name="kit">Color of the kit, from head to toe.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    /// <param name="isWinning">True while their team celebrates a goal.</param>
+    /// <param name="isStained">True after kicking a watermelon.</param>
+    public static void DrawPlayer(Renderer renderer, Vector2 ground, Footballer player, Color kit, float seconds, bool isWinning = false, bool isStained = false)
+    {
+        // Each player starts the cycle at a different moment, or the team would march.
+        var look = player.Index * 3 + (player.Side == Side.Left ? 0 : 2);
+        var clock = seconds + player.Index * 0.37f;
+        var shadow = 1f - MathHelper.Clamp(player.Height / 90f, 0f, 0.6f);
+        renderer.FillEllipse(ground + new Vector2(0f, FeetOffset - 1f), 17f * shadow, 6f * shadow, Color.Black * 0.3f);
+
+        var numbers = player.Side == Side.Left ? LeftNumbers : RightNumbers;
+        var number = numbers[player.Index % numbers.Length];
+        var paint = new Paint(kit, look, player.Index + (player.Side == Side.Left ? 1 : 0), HasLostBoot: player.BootlessSeconds > 0f);
+        var sprite = player.IsKeeper ? "keeper" : Bodies[(player.Index + (int)player.Side) % Bodies.Length];
+        var speed = player.Velocity.Length();
+        var lift = player.Height + (player.JumpSeconds > 0f ? MathF.Sin(player.JumpSeconds / 0.35f * MathF.PI) * 22f : 0f);
+        var feet = ground + new Vector2(0f, FeetOffset - lift);
+        var flip = player.Facing.X < 0f;
+        var sprites = renderer.Sprites;
+
+        switch (player.State)
+        {
+            case BodyState.Tumbling:
+                Show("tumble", sprites.FrameAt(sprite, "tumble", clock), flip);
+                return;
+            case BodyState.Sliding:
+                Show("slide", 0, flip);
+                return;
+            case BodyState.Down:
+                Show("down", sprites.FrameAt(sprite, "down", clock), flip);
+                DrawStars(renderer, ground + new Vector2(flip ? -16f : 16f, -30f), seconds);
+                return;
+        }
+
+        var (animation, frame) =
+            isWinning ? ("win", sprites.FrameAt(sprite, "win", clock)) :
+            player.JumpSeconds > 0f ? ("header", 0) :
+            player.PhoneSeconds > 0f ? ("phone", sprites.FrameAt(sprite, "phone", clock)) :
+            player.Charge > 0f ? ("kick", 0) :
+            player.KickCooldown > 0.12f && player.KickCooldown <= 0.3f ? ("kick", 1) :
+
+            // The legs follow the real speed: they never skate.
+            speed > 22f ? ("run", sprites.FrameAt(sprite, "run", clock * MathHelper.Clamp(speed / 168f, 0.5f, 1.4f))) :
+            ("idle", sprites.FrameAt(sprite, "idle", clock));
+        Show(animation, frame, flip);
+        if (player.PhoneSeconds > 0f)
+        {
+            DrawBubble(renderer, ground, seconds);
+        }
+
+        void Show(string name, int index, bool isFlipped)
+        {
+            sprites.Draw(renderer, sprite, name, index, feet, isFlipped, paint);
+            sprites.DrawNumber(renderer, sprite, name, index, feet, isFlipped, number, NumberOver(kit));
+            if (isStained)
+            {
+                DrawStains(renderer, sprites.ChestAt(sprite, name, index, feet, isFlipped));
+            }
+        }
+    }
+
+    /// <summary>Draws a fan behind the fence.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="position">Screen position of the waist.</param>
+    /// <param name="mood">How they feel.</param>
+    /// <param name="shirt">Color of the shirt.</param>
+    /// <param name="look">Any number: chooses skin and hair.</param>
+    /// <param name="seconds">Clock of this fan.</param>
+    public static void DrawFan(Renderer renderer, Vector2 position, Mood mood, Color shirt, int look, float seconds)
+    {
+        var animation = mood.Joy > 0.15f ? "jump" : mood.Grief > 0.15f ? "grief" : "idle";
+        var paint = new Paint(shirt, look % 4, look / 4 % 4);
+        renderer.Sprites.Draw(renderer, "fan", animation, renderer.Sprites.FrameAt("fan", animation, seconds), position, look % 2 == 0, paint);
+    }
+
+    /// <summary>Draws a cow.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of its center.</param>
+    /// <param name="cow">Which cow.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    public static void DrawCow(Renderer renderer, Vector2 ground, Cow cow, float seconds)
+    {
+        var clock = seconds + cow.Position.X * 0.01f;
+        var isOffended = cow.OffendedSeconds > 0f;
+
+        // Grazing with the head down most of the time, looking around the rest of it.
+        var animation =
+            isOffended ? "offended" :
+            cow.IsRunning || cow.Velocity.Length() > 4f ? "walk" :
+            MathF.Sin(seconds * 0.6f) > -0.3f ? "graze" : "stand";
+        renderer.FillEllipse(ground + new Vector2(0f, 14f), 40f, 9f, Color.Black * 0.3f);
+        renderer.Sprites.Draw(renderer, "cow", animation, renderer.Sprites.FrameAt("cow", animation, cow.IsRunning ? clock * 2.2f : clock), ground + new Vector2(0f, 17f), cow.LooksLeft);
+        if (isOffended)
+        {
+            var head = ground + new Vector2(cow.LooksLeft ? -32f : 32f, -58f + MathF.Sin(seconds * 10f) * 3f);
+            renderer.DrawTextCentered(renderer.UiFont, "!?", head + new Vector2(2f, 2f), Color.Black * 0.6f, 1.1f);
+            renderer.DrawTextCentered(renderer.UiFont, "!?", head, new Color(255, 96, 72), 1.1f);
+        }
+    }
+
+    /// <summary>Draws the dog.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of its center.</param>
+    /// <param name="dog">The dog.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    public static void DrawDog(Renderer renderer, Vector2 ground, Dog dog, float seconds)
+    {
+        renderer.FillEllipse(ground + new Vector2(0f, 6f), 21f, 5f, Color.Black * 0.3f);
+        renderer.Sprites.Draw(renderer, "dog", "run", renderer.Sprites.FrameAt("dog", "run", seconds), ground + new Vector2(0f, 8f), dog.Velocity.X < 0f);
+    }
+
+    /// <summary>Draws the ice cream seller and the cart.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of the seller.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    public static void DrawSeller(Renderer renderer, Vector2 ground, float seconds)
+    {
+        renderer.FillEllipse(ground + new Vector2(2f, 13f), 38f, 8f, Color.Black * 0.3f);
+        renderer.Sprites.Draw(renderer, "seller", "walk", renderer.Sprites.FrameAt("seller", "walk", seconds), ground + new Vector2(0f, 15f));
+    }
+
+    /// <summary>Draws a boot or a flip-flop, and the shadow that announces it.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position under the thing.</param>
+    /// <param name="landing">Screen position where it lands.</param>
+    /// <param name="thing">What is flying.</param>
+    public static void DrawFlying(Renderer renderer, Vector2 ground, Vector2 landing, FlyingThing thing)
+    {
+        var name = thing.Kind == FlyingKind.Slipper ? "slipper" : "boot";
+        if (!thing.HasLanded && thing.Kind == FlyingKind.Slipper)
+        {
+            var pulse = 0.5f + 0.5f * MathF.Sin(thing.Age * 22f);
+            renderer.FillEllipse(landing, 26f, 11f, new Color(200, 30, 30) * (0.25f + 0.3f * pulse));
+        }
+
+        renderer.FillEllipse(ground, 11f, 4f, Color.Black * 0.3f);
+        var frame = thing.HasLanded ? 0 : renderer.Sprites.FrameAt(name, "spin", thing.Age);
+        renderer.Sprites.Draw(renderer, name, "spin", frame, ground - new Vector2(0f, thing.Height - 4f));
+    }
+
+    /// <summary>Draws whatever is being kicked.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position under the ball.</param>
+    /// <param name="ball">The ball.</param>
+    /// <param name="roll">Accumulated rotation, in radians.</param>
+    public static void DrawBall(Renderer renderer, Vector2 ground, Ball ball, float roll)
+    {
+        // The higher it flies, the smaller and fainter the shadow.
+        var shade = 1f - MathHelper.Clamp(ball.Height / 160f, 0f, 0.6f);
+        renderer.FillEllipse(ground + new Vector2(0f, 7f), 10f * shade, 4f * shade, Color.Black * (0.4f * shade));
+        var position = ground + new Vector2(0f, 9f - ball.Height);
+        if (ball.Kind == BallKind.Watermelon)
+        {
+            renderer.Sprites.Draw(renderer, "melon", "still", 0, position);
+            return;
+        }
+
+        // The ball repeats every fifth of a turn, and has six frames for it; the sock has eight for a whole turn.
+        var (sprite, framesPerTurn) = ball.Kind == BallKind.Sock ? ("sock", 8f) : ("ball", 30f);
+        renderer.Sprites.Draw(renderer, sprite, "roll", (int)MathF.Floor(roll / MathF.Tau * framesPerTurn), position);
+    }
+
+    /// <summary>A number that can be read over any shirt.</summary>
+    private static Color NumberOver(Color kit) =>
+        kit.R * 0.3f + kit.G * 0.59f + kit.B * 0.11f > 150f ? new Color(40, 30, 58) : new Color(255, 250, 240);
+
+    /// <summary>What is left of the watermelon.</summary>
+    private static void DrawStains(Renderer renderer, Vector2 chest)
+    {
+        foreach (var (x, y, size) in new[] { (-6f, -5f, 2.6f), (6f, -3f, 2f), (-4f, 7f, 2f), (5f, 6f, 3f) })
+        {
+            renderer.FillEllipse(chest + new Vector2(x, y), size, size * 0.8f, new Color(236, 62, 84));
+        }
+
+        renderer.FillEllipse(chest + new Vector2(5.5f, 6f), 0.9f, 1.3f, new Color(40, 20, 30));
+        renderer.FillEllipse(chest + new Vector2(-6f, -5f), 0.8f, 1.2f, new Color(40, 20, 30));
+    }
+
+    /// <summary>Dizzy stars going around a head.</summary>
+    private static void DrawStars(Renderer renderer, Vector2 center, float seconds)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var phase = seconds * 6f + i * MathF.Tau / 3f;
+            var star = center + new Vector2(MathF.Round(MathF.Cos(phase) * 14f), MathF.Round(MathF.Sin(phase) * 5f));
+            renderer.FillRect(star.X - 3f, star.Y - 1f, 6f, 2f, new Color(255, 224, 90));
+            renderer.FillRect(star.X - 1f, star.Y - 3f, 2f, 6f, new Color(255, 224, 90));
+        }
+    }
+
+    /// <summary>An urgent conversation.</summary>
+    private static void DrawBubble(Renderer renderer, Vector2 ground, float seconds)
+    {
+        var top = new Vector2(ground.X - 24f, ground.Y - 78f + MathF.Round(MathF.Sin(seconds * 4f) * 2f));
+        var ink = new Color(60, 52, 68);
+        renderer.FillRect(top.X + 2f, top.Y, 44f, 26f, ink);
+        renderer.FillRect(top.X, top.Y + 2f, 48f, 22f, ink);
+        renderer.FillRect(top.X + 2f, top.Y + 2f, 44f, 22f, Color.White);
+        renderer.FillRect(top.X + 30f, top.Y + 26f, 6f, 4f, ink);
+        for (var i = 0; i < 3; i++)
+        {
+            renderer.FillRect(top.X + 10f + i * 12f, top.Y + 11f + MathF.Round(MathF.Sin(seconds * 7f + i) * 2f), 4f, 4f, ink);
+        }
+    }
+}

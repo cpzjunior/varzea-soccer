@@ -1,0 +1,20 @@
+{
+ "name": "melon",
+ "size": [
+  36,
+  32
+ ],
+ "pivot": [
+  18,
+  29
+ ],
+ "columns": 1,
+ "rows": 1,
+ "animations": {
+  "still": {
+   "fps": 1,
+   "first": 0,
+   "count": 1
+  }
+ }
+}
