@@ -255,6 +255,88 @@ public class MatchTests
     }
 
     [Theory]
+    [InlineData(260f, true)]
+    [InlineData(320f, true)]
+    [InlineData(420f, false)]
+    public void Walking_into_the_goal_with_the_ball_is_a_goal(float y, bool isGoal)
+    {
+        var lab = new Lab();
+        var player = lab.Start();
+        lab.Match.Team(Side.Right)[0].Position = new Vector2(1000f, 60f);
+        lab.Give(player, new Vector2(1000f, y));
+        lab.Commands[player] = new PlayerCommand(Vector2.UnitX);
+        lab.Run(1.5f, () => lab.Goals.Count > 0);
+
+        Assert.Equal(isGoal ? 1 : 0, lab.Goals.Count);
+        Assert.All(lab.Goals, goal => Assert.Equal(new GoalScored(Side.Left, IsOwnGoal: false, BallKind.Football), goal));
+    }
+
+    [Fact]
+    public void Walking_into_the_own_goal_is_not_a_goal()
+    {
+        var lab = new Lab();
+        var player = lab.Start();
+        lab.Match.Team(Side.Left)[0].Position = new Vector2(100f, 460f);
+        lab.Give(player, new Vector2(90f, 260f));
+        lab.Commands[player] = new PlayerCommand(-Vector2.UnitX);
+        lab.Run(1.5f);
+
+        Assert.Empty(lab.Goals);
+        Assert.Equal(player, lab.Match.Carrier);
+    }
+
+    [Fact]
+    public void A_cut_at_the_right_moment_beats_a_slide_from_any_side()
+    {
+        foreach (var angle in new[] { 0f, 0.8f, 1.6f, 2.4f, 3.14f, 4f, 4.7f, 5.5f })
+        {
+            var lab = new Lab();
+            var player = lab.Start();
+            var rival = lab.Match.Team(Side.Right)[1];
+            var side = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            lab.Give(player, new Vector2(500f, 260f));
+            rival.Position = player.Position + side * 75f;
+            lab.Commands[player] = new PlayerCommand(Vector2.UnitX, Cut: true);
+            lab.Commands[rival] = new PlayerCommand(-side, Slide: true);
+            lab.Match.Step(Lab.Step);
+            lab.Commands.Clear();
+            lab.Run(0.6f);
+
+            Assert.DoesNotContain(lab.Falls, fall => fall.Cause == FallCause.Tackle);
+            Assert.Equal(player, lab.Match.Carrier);
+        }
+    }
+
+    [Fact]
+    public void After_a_slide_the_whole_team_needs_a_rest()
+    {
+        var lab = new Lab();
+        lab.Start();
+        lab.Match.LoseBall(Vector2.Zero);
+        lab.Match.Ball.Position = new Vector2(550f, 480f);
+        var first = lab.Match.Team(Side.Left)[1];
+        var second = lab.Match.Team(Side.Left)[2];
+        var rival = lab.Match.Team(Side.Right)[1];
+        foreach (var player in new[] { first, second, rival })
+        {
+            player.Position = new Vector2(300f + player.Index * 100f + (int)player.Side * 300f, 200f);
+        }
+
+        lab.Commands[first] = new PlayerCommand(Vector2.UnitX, Slide: true);
+        lab.Match.Step(Lab.Step);
+        lab.Commands[first] = PlayerCommand.Idle;
+        lab.Commands[second] = new PlayerCommand(Vector2.UnitX, Slide: true);
+        lab.Commands[rival] = new PlayerCommand(Vector2.UnitX, Slide: true);
+        lab.Match.Step(Lab.Step);
+
+        Assert.Equal(BodyState.Sliding, first.State);
+        Assert.Equal(BodyState.Standing, second.State);
+        Assert.Equal(BodyState.Sliding, rival.State);
+        lab.Run(Match.SlideRestSeconds);
+        Assert.Equal(BodyState.Sliding, second.State);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void A_slide_towards_the_own_goal_is_not_an_own_goal(bool isLoose)

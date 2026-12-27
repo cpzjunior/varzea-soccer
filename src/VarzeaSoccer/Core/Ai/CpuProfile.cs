@@ -12,6 +12,7 @@ namespace VarzeaSoccer.Core.Ai;
 /// <param name="KeeperPace">Fraction of the top speed of the goalkeeper.</param>
 /// <param name="KeeperError">Largest mistake of the goalkeeper about where a shot will pass, in units.</param>
 /// <param name="CutChance">Cuts attempted per second with a rival at hand.</param>
+/// <param name="DodgeChance">Chance of seeing a slide coming and cutting out of its way.</param>
 public sealed record CpuProfile(
     float ThinkSeconds,
     float AimError,
@@ -23,14 +24,15 @@ public sealed record CpuProfile(
     float Pace,
     float KeeperPace,
     float KeeperError,
-    float CutChance)
+    float CutChance,
+    float DodgeChance)
 {
     /// <summary>Came for the barbecue.</summary>
-    public static CpuProfile Rookie { get; } = new(0.42f, 130f, 0.25f, 0.25f, 0.3f, 1, 125f, 0.74f, 0.66f, 62f, 0.1f);
+    public static CpuProfile Rookie { get; } = new(0.42f, 130f, 0.25f, 0.25f, 0.3f, 1, 125f, 0.74f, 0.66f, 62f, 0.1f, 0.35f);
 
     /// <summary>Plays every Sunday.</summary>
-    public static CpuProfile Regular { get; } = new(0.22f, 68f, 0.4f, 0.5f, 0.6f, 1, 80f, 0.88f, 0.72f, 58f, 0.3f);
+    public static CpuProfile Regular { get; } = new(0.22f, 68f, 0.4f, 0.5f, 0.6f, 1, 80f, 0.88f, 0.72f, 58f, 0.3f, 0.7f);
 
     /// <summary>Almost turned professional, and mentions it often.</summary>
-    public static CpuProfile Legend { get; } = new(0.11f, 40f, 0.5f, 0.8f, 0.85f, 2, 60f, 0.98f, 0.85f, 46f, 0.8f);
+    public static CpuProfile Legend { get; } = new(0.11f, 40f, 0.5f, 0.8f, 0.85f, 2, 60f, 0.98f, 0.85f, 46f, 0.8f, 0.9f);
 }

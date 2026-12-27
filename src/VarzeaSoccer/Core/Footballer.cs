@@ -137,6 +137,9 @@ public sealed class Footballer
     /// <summary>True while they press the carrier.</summary>
     internal bool IsMarking { get; set; }
 
+    /// <summary>True if somebody cut out of the way of the current slide: it will hit nothing.</summary>
+    internal bool IsBeaten { get; set; }
+
     /// <summary>True if the current slide already hit somebody or the ball.</summary>
     internal bool SlideWorked { get; set; }
 

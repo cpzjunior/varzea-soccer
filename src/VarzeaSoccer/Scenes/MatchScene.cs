@@ -405,6 +405,15 @@ public sealed class MatchScene : Scene
             renderer.FillRect(tip.X - row, tip.Y - row, row * 2f + 1f, 1.5f, accent);
         }
 
+        var rest = _match.SlideRestOf(selected.Side);
+        if (rest > 0f && _match.Carrier != selected)
+        {
+            // Out of breath: the bar fills until the next slide.
+            var bar = ground + new Vector2(-16f, 22f);
+            renderer.FillRect(bar.X - 1f, bar.Y - 1f, 34f, 5f, Color.Black * 0.6f);
+            renderer.FillRect(bar.X, bar.Y, 32f * (1f - rest / Core.Match.SlideRestSeconds), 3f, new Color(130, 200, 255));
+        }
+
         if (selected.Charge > 0f)
         {
             var meter = ground + new Vector2(-24f, 20f);

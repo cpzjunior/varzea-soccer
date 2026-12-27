@@ -32,6 +32,12 @@ public sealed class Match : IMatchView
     private const float SlideSpeed = 400f;
     private const float SlideSeconds = 0.34f;
 
+    /// <summary>
+    /// After a slide, the whole team waits this long before the next one. With a rest for each
+    /// player, changing player would be a way around it.
+    /// </summary>
+    public const float SlideRestSeconds = 4f;
+
     /// <summary>Fastest dive of a goalkeeper, how long it lasts, and the time to get up.</summary>
     internal const float DiveSpeed = 330f;
 
@@ -66,7 +72,10 @@ public sealed class Match : IMatchView
     /// <summary>In front of their goal, keepers can take the ball from the feet of a rival.</summary>
     private const float KeeperArea = 170f;
     private const float MissedTackleSeconds = 1f;
-    private const float GoodTackleSeconds = 0.25f;
+    /// <summary>A cut this close to a slide beats it.</summary>
+    private const float SlideDodgeDistance = 90f;
+
+    private const float GoodTackleSeconds = 0.9f;
 
     /// <summary>Time to charge a full shot.</summary>
     private const float ChargeSeconds = 0.75f;
@@ -116,6 +125,7 @@ public sealed class Match : IMatchView
     private Side _kickoffSide;
     private float _phaseSeconds;
     private float _pressure;
+    private readonly float[] _slideRest = new float[2];
     private CowAttempt? _cowAttempt;
     private bool _shotOverPublished;
     private float _sockPhase;
@@ -209,6 +219,10 @@ public sealed class Match : IMatchView
     /// <inheritdoc />
     public IReadOnlyList<Footballer> Team(Side side) => side == Side.Left ? _left : _right;
 
+    /// <summary>Seconds until a team can slide again.</summary>
+    /// <param name="side">The team.</param>
+    public float SlideRestOf(Side side) => _slideRest[(int)side];
+
     /// <summary>The cows, for the director to add and remove.</summary>
     internal List<Cow> CowList => _cows;
 
@@ -225,6 +239,11 @@ public sealed class Match : IMatchView
         }
 
         _phaseSeconds -= deltaSeconds;
+        for (var side = 0; side < _slideRest.Length; side++)
+        {
+            _slideRest[side] = MathF.Max(0f, _slideRest[side] - deltaSeconds);
+        }
+
         foreach (var player in Everybody)
         {
             player.Tick(deltaSeconds);
@@ -415,7 +434,7 @@ public sealed class Match : IMatchView
                 player.DummySeconds = DummyWindowSeconds;
             }
 
-            if (command.Slide && player.FooledSeconds <= 0f)
+            if (command.Slide && player.FooledSeconds <= 0f && SlideRestOf(player.Side) <= 0f)
             {
                 StartSlide(player, command.Move);
             }
@@ -550,9 +569,11 @@ public sealed class Match : IMatchView
             player.Facing = Vector2.Normalize(direction);
         }
 
+        _slideRest[(int)player.Side] = SlideRestSeconds;
         player.State = BodyState.Sliding;
         player.StateSeconds = SlideSeconds;
         player.SlideWorked = false;
+        player.IsBeaten = false;
         player.Velocity = player.Facing * SlideSpeed;
     }
 
@@ -577,7 +598,12 @@ public sealed class Match : IMatchView
 
             foreach (var victim in Team(slider.Side.Opponent()))
             {
-                if (victim.IsKeeper || victim.CutSeconds > 0f || Vector2.Distance(slider.Position, victim.Position) > Footballer.Radius * 2f + 6f)
+                if (victim.CutSeconds > 0f && Vector2.Distance(slider.Position, victim.Position) < SlideDodgeDistance)
+                {
+                    slider.IsBeaten = true;
+                }
+
+                if (victim.IsKeeper || slider.IsBeaten || Vector2.Distance(slider.Position, victim.Position) > Footballer.Radius * 2f + 6f)
                 {
                     continue;
                 }
@@ -594,7 +620,7 @@ public sealed class Match : IMatchView
                 }
             }
 
-            if (Carrier is null && !Chaos.IsDogCarrying && Ball.Height < 25f && slider.KickCooldown <= 0f
+            if (!slider.IsBeaten && Carrier is null && !Chaos.IsDogCarrying && Ball.Height < 25f && slider.KickCooldown <= 0f
                 && Vector2.Distance(slider.Position, Ball.Position) < Footballer.Radius + Ball.Radius + 6f)
             {
                 slider.SlideWorked = true;
@@ -723,7 +749,18 @@ public sealed class Match : IMatchView
     /// <summary>Keeps the ball in front of its carrier.</summary>
     private void HoldBall(Footballer carrier, float deltaSeconds)
     {
-        var target = Rules.Pitch.Clamp(carrier.Position + carrier.Facing * (Footballer.Radius + 5f), Ball.Radius);
+        var feet = carrier.Position + carrier.Facing * (Footballer.Radius + 5f);
+        var goal = Rules.Pitch.GoalOf(carrier.Side.Opponent());
+        if ((feet.X - goal.X) * carrier.Side.Attack() > 0f && Rules.Pitch.IsInMouth(feet.Y, Ball.Radius))
+        {
+            // Ball and all. The own goal does not count: there, the line is a wall.
+            LoseBall(new Vector2(carrier.Side.Attack() * 160f, 0f));
+            Ball.Position = feet;
+            Score(carrier.Side);
+            return;
+        }
+
+        var target = Rules.Pitch.Clamp(feet, Ball.Radius);
         Ball.Position = Vector2.Lerp(Ball.Position, target, 1f - MathF.Exp(-28f * deltaSeconds));
         Ball.Velocity = carrier.Velocity;
         Ball.Height = 0f;

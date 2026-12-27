@@ -36,6 +36,7 @@ public sealed class CpuSquad : ISquadController
         public bool WantsPass;
         public bool WantsCross;
         public bool WantsCut;
+        public Footballer? SeenSlider;
         public bool WantsHeader;
         public bool HasJudgedHighBall;
         public Vector2 PassTarget;
@@ -81,6 +82,7 @@ public sealed class CpuSquad : ISquadController
             }
 
             JudgeHighBall(match, player, mind);
+            JudgeSlide(match, player, mind);
             mind.NextThought -= deltaSeconds;
             if (mind.NextThought <= 0f)
             {
@@ -178,6 +180,30 @@ public sealed class CpuSquad : ISquadController
         var goal = match.Rules.Pitch.GoalOf(player.Side.Opponent());
         mind.WantsHeader = Vector2.Distance(match.Ball.Landing, goal) < 330f && _random.NextDouble() < _profile.HeaderChance;
         mind.ShotTarget = RandomCorner(match, goal, 0.8f);
+    }
+
+    /// <summary>
+    /// Decides once per slide whether to get out of the way. Slides cannot be the answer to
+    /// everything: whoever only slides ends up sliding past.
+    /// </summary>
+    private void JudgeSlide(IMatchView match, Footballer player, Mind mind)
+    {
+        if (match.Carrier != player || player.IsKeeper)
+        {
+            mind.SeenSlider = null;
+            return;
+        }
+
+        var slider = match.Team(player.Side.Opponent()).FirstOrDefault(rival => rival.State == BodyState.Sliding && !rival.IsKeeper
+            && Vector2.Distance(rival.Position, player.Position) < 95f);
+        if (slider is null || slider == mind.SeenSlider)
+        {
+            mind.SeenSlider = slider;
+            return;
+        }
+
+        mind.SeenSlider = slider;
+        mind.WantsCut = player.CutCooldown <= 0f && _random.NextDouble() < _profile.DodgeChance;
     }
 
     /// <summary>A corner of the goal, missed by up to the aim error of the profile.</summary>
