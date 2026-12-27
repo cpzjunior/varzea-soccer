@@ -19,16 +19,17 @@ public enum ChaosLevel
 /// <summary>Numbers of a <see cref="ChaosLevel"/>.</summary>
 /// <param name="SmallGagSeconds">Longest time without a gag, or 0 for no gags.</param>
 /// <param name="BigGags">Big gags per match.</param>
-public sealed record ChaosPlan(float SmallGagSeconds, int BigGags)
+/// <param name="ThrowSeconds">Longest time between things thrown by the fans, or 0 for polite fans.</param>
+public sealed record ChaosPlan(float SmallGagSeconds, int BigGags, float ThrowSeconds)
 {
     /// <summary>The plan of a level.</summary>
     /// <param name="level">Level chosen by the player.</param>
     public static ChaosPlan Of(ChaosLevel level) => level switch
     {
-        ChaosLevel.Serious => new ChaosPlan(0f, 0),
-        ChaosLevel.Calm => new ChaosPlan(30f, 1),
-        ChaosLevel.EndTimes => new ChaosPlan(5f, 8),
-        _ => new ChaosPlan(15f, 3),
+        ChaosLevel.Serious => new ChaosPlan(0f, 0, 0f),
+        ChaosLevel.Calm => new ChaosPlan(30f, 1, 25f),
+        ChaosLevel.EndTimes => new ChaosPlan(5f, 8, 3f),
+        _ => new ChaosPlan(15f, 3, 8f),
     };
 }
 

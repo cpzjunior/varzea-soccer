@@ -70,11 +70,38 @@ public enum FlyingKind
 
     /// <summary>A flip-flop with a target.</summary>
     Slipper,
+
+    /// <summary>A wooden flip-flop. Knocks people down, and on wood.</summary>
+    Clog,
+
+    /// <summary>A bag of popcorn: whoever is near stops to eat.</summary>
+    Popcorn,
+
+    /// <summary>A pig's head: scares people, and then it is just there, in the way.</summary>
+    PigHead,
+
+    /// <summary>Toilet paper: wraps somebody, who gets slow.</summary>
+    PaperRoll,
+
+    /// <summary>A pocket radio: knocks somebody down and goes on with the broadcast.</summary>
+    Radio,
+
+    /// <summary>A live hen: runs around, and people trip over it.</summary>
+    Hen,
+
+    /// <summary>Dentures that got too excited: they bite an ankle.</summary>
+    Dentures,
+
+    /// <summary>A cup of something. It leaves a puddle, and nobody asks of what.</summary>
+    Cup,
 }
 
 /// <summary>Something thrown over the pitch: it flies in an arc and then lies on the ground.</summary>
 public sealed class FlyingThing
 {
+    /// <summary>Radius of what is solid enough to stop a ball.</summary>
+    public const float SolidRadius = 15f;
+
     /// <summary>What it is.</summary>
     public required FlyingKind Kind { get; init; }
 
@@ -92,6 +119,12 @@ public sealed class FlyingThing
 
     /// <summary>Seconds since it was thrown.</summary>
     public float Age { get; internal set; }
+
+    /// <summary>Seconds until a hen changes its mind.</summary>
+    internal float MoodSeconds { get; set; }
+
+    /// <summary>True when it has nothing else to do here.</summary>
+    internal bool IsSpent { get; set; }
 
     /// <summary>Where it will land: its shadow warns the target.</summary>
     public Vector2 Landing { get; internal init; }

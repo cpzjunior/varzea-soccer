@@ -11,53 +11,73 @@
  "columns": 12,
  "rows": 3,
  "animations": {
+  "dive_up": {
+   "fps": 1,
+   "first": 0,
+   "count": 1
+  },
+  "dive_down": {
+   "fps": 1,
+   "first": 1,
+   "count": 1
+  },
   "idle": {
    "fps": 2.5,
-   "first": 0,
+   "first": 2,
    "count": 2
   },
   "run": {
    "fps": 13,
-   "first": 2,
+   "first": 4,
    "count": 6
   },
   "kick": {
    "fps": 12,
-   "first": 8,
+   "first": 10,
    "count": 3
   },
   "header": {
    "fps": 1,
-   "first": 11,
+   "first": 13,
    "count": 1
   },
   "win": {
    "fps": 8,
-   "first": 12,
+   "first": 14,
    "count": 3
   },
   "phone": {
    "fps": 2,
-   "first": 15,
+   "first": 17,
    "count": 2
   },
   "slide": {
    "fps": 1,
-   "first": 17,
+   "first": 19,
    "count": 1
   },
   "down": {
    "fps": 3,
-   "first": 18,
+   "first": 20,
    "count": 2
   },
   "tumble": {
    "fps": 16,
-   "first": 20,
+   "first": 22,
    "count": 8
   }
  },
  "numbers": [
+  [
+   44.4,
+   47.95,
+   0.55
+  ],
+  [
+   38.4,
+   43.72,
+   2.3
+  ],
   [
    46.7,
    50.2,

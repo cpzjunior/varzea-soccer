@@ -47,6 +47,15 @@ public enum Topic
     /// <summary>The cow dribble.</summary>
     CowDribble,
 
+    /// <summary>A cut that left somebody behind.</summary>
+    Cut,
+
+    /// <summary>One cut too many.</summary>
+    Trip,
+
+    /// <summary>A pass that went through on purpose.</summary>
+    Dummy,
+
     /// <summary>Half time.</summary>
     HalfTime,
 
@@ -79,6 +88,30 @@ public enum Topic
 
     /// <summary>The watermelon is gone too.</summary>
     Watermelon,
+
+    /// <summary>A wooden flip-flop.</summary>
+    Clog,
+
+    /// <summary>Popcorn.</summary>
+    Popcorn,
+
+    /// <summary>A pig's head.</summary>
+    PigHead,
+
+    /// <summary>Toilet paper.</summary>
+    PaperRoll,
+
+    /// <summary>A pocket radio.</summary>
+    Radio,
+
+    /// <summary>A hen.</summary>
+    Hen,
+
+    /// <summary>Dentures.</summary>
+    Dentures,
+
+    /// <summary>A cup of something.</summary>
+    Cup,
 }
 
 /// <summary>
@@ -176,6 +209,8 @@ public sealed class Narrator
         Topic.Save or Topic.CowHit => 12,
         Topic.Face => 10,
         Topic.StampedeWarning or Topic.Stampede or Topic.PoppedBallWarning or Topic.PoppedBall or Topic.Watermelon => 6,
+        Topic.Cut or Topic.Trip or Topic.Dummy => 4,
+        >= Topic.Clog and <= Topic.Cup => 4,
         _ => 8,
     };
 
@@ -185,7 +220,7 @@ public sealed class Narrator
     /// </summary>
     private static float RestOf(Topic topic) => topic switch
     {
-        Topic.Tackle or Topic.Miss => 16f,
+        Topic.Tackle or Topic.Miss or Topic.Cut => 16f,
         Topic.Save or Topic.Face or Topic.CowHit or Topic.Header => 9f,
         _ => 0f,
     };

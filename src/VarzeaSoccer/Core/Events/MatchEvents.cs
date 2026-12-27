@@ -54,12 +54,37 @@ public enum FallCause
 
     /// <summary>Tripping over the ice cream seller.</summary>
     Seller,
+
+    /// <summary>Believing a cut with the whole body.</summary>
+    Cut,
+
+    /// <summary>One dribble too many: tripping over their own ball.</summary>
+    OwnBall,
+
+    /// <summary>Something hard thrown by a fan: a wooden flip-flop, a radio.</summary>
+    Object,
+
+    /// <summary>A live chicken between the feet.</summary>
+    Hen,
+
+    /// <summary>A puddle of something that used to be in a cup.</summary>
+    Puddle,
 }
 
 /// <summary>A player went flying.</summary>
 /// <param name="Player">The victim.</param>
 /// <param name="Cause">What hit them.</param>
 public sealed record PlayerFell(Footballer Player, FallCause Cause);
+
+/// <summary>The carrier cut to one side.</summary>
+/// <param name="Player">Who.</param>
+/// <param name="Fooled">How many rivals went the other way.</param>
+public sealed record BallCut(Footballer Player, int Fooled);
+
+/// <summary>Somebody let a pass go through on purpose.</summary>
+/// <param name="Player">Who.</param>
+/// <param name="Next">Who gets the ball instead, or null if nobody was there.</param>
+public sealed record DummyPlayed(Footballer Player, Footballer? Next);
 
 /// <summary>A slide tackle found nothing but dirt.</summary>
 /// <param name="Player">Who.</param>
@@ -92,6 +117,16 @@ public sealed record WatermelonExploded(Footballer? Player, Vector2 Position);
 /// <summary>A big gag is about to happen: there is time to run.</summary>
 /// <param name="Gag">Which one.</param>
 public sealed record GagWarned(GagKind Gag);
+
+/// <summary>A fan threw something.</summary>
+/// <param name="Kind">What.</param>
+/// <param name="Landing">Where it will fall.</param>
+public sealed record ThingThrown(FlyingKind Kind, Vector2 Landing);
+
+/// <summary>Something thrown by a fan reached the ground, or somebody.</summary>
+/// <param name="Kind">What.</param>
+/// <param name="Position">Where.</param>
+public sealed record ThingLanded(FlyingKind Kind, Vector2 Position);
 
 /// <summary>A gag started.</summary>
 /// <param name="Gag">Which one.</param>

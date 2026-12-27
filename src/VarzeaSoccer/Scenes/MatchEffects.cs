@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using VarzeaSoccer.Core.Chaos;
 using VarzeaSoccer.Rendering;
 
 namespace VarzeaSoccer.Scenes;
@@ -116,6 +117,27 @@ public sealed class MatchEffects
         {
             Add(position, new Vector2(Range(-230f, 230f), Range(-380f, -60f)), colors[_random.Next(colors.Length)], Range(4f, 8f), 0f, 560f, Range(0.7f, 1.5f));
         }
+    }
+
+    /// <summary>What jumps out of something that falls from the stands.</summary>
+    /// <param name="kind">What fell.</param>
+    /// <param name="position">Where.</param>
+    public void Land(FlyingKind kind, Vector2 position)
+    {
+        var (colors, count) = kind switch
+        {
+            FlyingKind.Popcorn => (new[] { new Color(255, 244, 208), new Color(255, 217, 112) }, 34),
+            FlyingKind.Cup => (new[] { new Color(240, 184, 60), new Color(255, 248, 228) }, 22),
+            FlyingKind.Hen => (new[] { new Color(253, 246, 238), Color.White }, 14),
+            FlyingKind.PaperRoll => (new[] { Color.White, new Color(225, 222, 238) }, 10),
+            _ => (Array.Empty<Color>(), 0),
+        };
+        if (count > 0)
+        {
+            Burst(position, colors, count);
+        }
+
+        Dust(position, 5);
     }
 
     /// <summary>

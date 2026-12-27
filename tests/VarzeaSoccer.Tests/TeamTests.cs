@@ -118,6 +118,67 @@ public class SquadTests
     }
 
     [Fact]
+    public void Defenders_ahead_of_a_far_ball_do_not_run_back()
+    {
+        var lab = new Lab(left: new CpuSquad(CpuProfile.Regular, 1));
+        lab.Start();
+        lab.Give(lab.Match.Team(Side.Right)[1], new Vector2(900f, 300f));
+        var defenders = lab.Match.Team(Side.Left).Skip(1).ToArray();
+        for (var i = 0; i < defenders.Length; i++)
+        {
+            defenders[i].Position = new Vector2(420f, 60f + i * 130f);
+        }
+
+        lab.Run(1f);
+
+        Assert.All(defenders, defender => Assert.True(defender.Position.X > 410f));
+        Assert.True(defenders.Max(defender => defender.Position.Y) - defenders.Min(defender => defender.Position.Y) < 330f);
+    }
+
+    [Fact]
+    public void The_receiver_meets_the_pass_even_if_the_stick_points_away()
+    {
+        var input = default(HumanInput);
+        var squad = new HumanSquad(() => input, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        lab.Start();
+        var player = lab.Match.Team(Side.Left)[1];
+        var mate = lab.Match.Team(Side.Left)[2];
+        lab.Give(player, new Vector2(300f, 300f));
+        mate.Position = new Vector2(560f, 240f);
+        input = new HumanInput(Vector2.UnitX, PassPressed: true, ShootHeld: false, CrossPressed: false);
+        lab.Match.Step(Lab.Step);
+        input = input with { PassPressed = false };
+        lab.Run(2f, () => lab.Match.Carrier is not null);
+
+        Assert.Equal(mate, lab.Match.Carrier);
+    }
+
+    [Fact]
+    public void After_a_dummy_the_person_controls_who_gets_the_ball()
+    {
+        var input = default(HumanInput);
+        var squad = new HumanSquad(() => input, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        lab.Start();
+        var team = lab.Match.Team(Side.Left);
+        lab.Give(team[1], new Vector2(300f, 260f));
+        team[2].Position = new Vector2(480f, 260f);
+        team[3].Position = new Vector2(720f, 280f);
+        input = new HumanInput(Vector2.UnitX, PassPressed: true, ShootHeld: false, CrossPressed: false);
+        lab.Match.Step(Lab.Step);
+        Assert.Equal(team[2], lab.Match.Receiver);
+
+        input = default(HumanInput) with { DummyPressed = true };
+        lab.Run(2f, () => lab.Match.Receiver != team[2]);
+        input = default;
+        lab.Run(2f, () => lab.Match.Carrier is not null);
+
+        Assert.Equal(team[3], lab.Match.Carrier);
+        Assert.Equal(team[3], squad.Selected);
+    }
+
+    [Fact]
     public void Marking_chases_and_steals_but_does_not_turn_into_a_shot()
     {
         var input = default(HumanInput);

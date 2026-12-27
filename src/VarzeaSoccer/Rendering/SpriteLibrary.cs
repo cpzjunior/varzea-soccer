@@ -95,7 +95,7 @@ public sealed class SpriteLibrary : IDisposable
     public static readonly IReadOnlyList<string> Names = new[]
     {
         "player", "player_thin", "player_short", "keeper", "cow", "dog", "seller", "fan",
-        "ball", "sock", "melon", "boot", "slipper", "house", "goal", "fence", "grass", "digits",
+        "ball", "sock", "melon", "boot", "slipper", "clog", "popcorn", "pighead", "paperroll", "radio", "hen", "dentures", "cup", "house", "goal", "fence", "grass", "digits",
     };
 
     private readonly GraphicsDevice _device;

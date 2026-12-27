@@ -1,0 +1,25 @@
+{
+ "name": "paperroll",
+ "size": [
+  44,
+  44
+ ],
+ "pivot": [
+  22,
+  34
+ ],
+ "columns": 9,
+ "rows": 1,
+ "animations": {
+  "spin": {
+   "fps": 15,
+   "first": 0,
+   "count": 8
+  },
+  "ground": {
+   "fps": 6,
+   "first": 8,
+   "count": 1
+  }
+ }
+}

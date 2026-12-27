@@ -18,6 +18,9 @@ public sealed class CpuSquad : ISquadController
     private const float ShootRange = 390f;
     private const float KeeperHoldSeconds = 0.8f;
 
+    /// <summary>A defender this far ahead of the ball has no reason to run back.</summary>
+    private const float HoldDistance = 110f;
+
     private readonly CpuProfile _profile;
     private readonly Random _random;
     private Mind[] _minds = Array.Empty<Mind>();
@@ -27,9 +30,9 @@ public sealed class CpuSquad : ISquadController
     {
         public float NextThought;
         public Vector2 Target;
-        public bool Sprint;
         public bool WantsPass;
         public bool WantsCross;
+        public bool WantsCut;
         public bool WantsHeader;
         public bool HasJudgedHighBall;
         public Vector2 PassTarget;
@@ -37,6 +40,9 @@ public sealed class CpuSquad : ISquadController
         public float ShotCharge;
         public Vector2 ShotTarget;
         public float CarrySeconds;
+        public float ShotSeconds;
+        public float? ShotError;
+        public Vector2? Dive;
     }
 
     /// <summary>Creates a computer team.</summary>
@@ -68,6 +74,7 @@ public sealed class CpuSquad : ISquadController
                 mind.ShotCharge = 0f;
                 mind.WantsPass = false;
                 mind.WantsCross = false;
+                mind.WantsCut = false;
             }
 
             JudgeHighBall(match, player, mind);
@@ -76,6 +83,11 @@ public sealed class CpuSquad : ISquadController
             {
                 mind.NextThought = _profile.ThinkSeconds * (0.7f + 0.6f * (float)_random.NextDouble());
                 Think(match, player, mind);
+            }
+
+            if (player.IsKeeper)
+            {
+                JudgeShot(match, player, mind, deltaSeconds);
             }
 
             commands[i] = Act(match, player, mind);
@@ -96,6 +108,12 @@ public sealed class CpuSquad : ISquadController
                 return new PlayerCommand(move, Pass: true, AimAt: mind.PassTarget);
             }
 
+            if (mind.WantsCut)
+            {
+                mind.WantsCut = false;
+                return new PlayerCommand(move, Cut: true);
+            }
+
             if (mind.WantsCross)
             {
                 mind.WantsCross = false;
@@ -114,7 +132,13 @@ public sealed class CpuSquad : ISquadController
                 return new PlayerCommand(move, ShootHeld: !isReady, AimAt: mind.ShotTarget);
             }
 
-            return new PlayerCommand(AvoidCows(match, player, move), mind.Sprint);
+            return new PlayerCommand(AvoidCows(match, player, move));
+        }
+
+        if (mind.Dive is { } dive)
+        {
+            mind.Dive = null;
+            return new PlayerCommand(dive, Slide: true);
         }
 
         if (mind.WantsHeader && match.Ball.Climb < 0f && match.Ball.Height < 58f && Vector2.Distance(match.Ball.Position, player.Position) < 38f)
@@ -129,7 +153,7 @@ public sealed class CpuSquad : ISquadController
             return new PlayerCommand(Match.SafeNormalize(match.Ball.Position - player.Position, player.Facing), Slide: true);
         }
 
-        return new PlayerCommand(AvoidCows(match, player, move), mind.Sprint);
+        return new PlayerCommand(AvoidCows(match, player, move));
     }
 
     /// <summary>Decides once per cross whether to head it, and where.</summary>
@@ -191,7 +215,12 @@ public sealed class CpuSquad : ISquadController
             mind.Target = keeper.Position;
             if (mind.CarrySeconds >= KeeperHoldSeconds)
             {
-                var mate = MostOpenMate(match, keeper);
+                // The ball goes over everybody, so what matters is the room around who gets it.
+                var rivals = match.Team(keeper.Side.Opponent());
+                var mate = match.Team(keeper.Side)
+                    .Where(other => other != keeper && other.CanPlay && Vector2.Distance(other.Position, keeper.Position) > 130f)
+                    .MaxBy(other => MathF.Min(140f, rivals.Min(rival => Vector2.Distance(rival.Position, other.Position)))
+                        - Vector2.Distance(other.Position, keeper.Position) * 0.12f);
                 mind.WantsPass = true;
                 mind.PassTarget = mate?.Position ?? pitch.Center;
             }
@@ -199,26 +228,63 @@ public sealed class CpuSquad : ISquadController
             return;
         }
 
-        // Aim for where the ball will cross the keeper's line, if it is coming.
-        var line = goal.X + attack * 24f;
-        var y = ball.Position.Y;
-        if (ball.Velocity.X * attack < -120f)
-        {
-            y += ball.Velocity.Y * Math.Clamp((line - ball.Position.X) / ball.Velocity.X, 0f, 1.2f);
-        }
-        else
-        {
-            y = goal.Y + (ball.Position.Y - goal.Y) * 0.35f;
-        }
+        // On the way from the ball to the goal, and a few steps out when it is close: the nearer
+        // the keeper is to the ball, the less goal the shooter sees.
+        var fromGoal = ball.Position - goal;
+        var distance = fromGoal.Length();
+        var steps = 30f + 22f * Math.Clamp((420f - distance) / 250f, 0f, 1f);
+        var spot = goal + Match.SafeNormalize(fromGoal, new Vector2(attack, 0f)) * steps;
+        var half = pitch.GoalWidth / 2f - 10f;
+        mind.Target = new Vector2(
+            goal.X + attack * MathF.Max(20f, (spot.X - goal.X) * attack),
+            Math.Clamp(goal.Y + (spot.Y - goal.Y) * 0.5f + (ball.Position.Y - goal.Y) * 0.22f, goal.Y - half, goal.Y + half));
 
-        var half = pitch.GoalWidth / 2f;
-        mind.Target = new Vector2(line, Math.Clamp(y, goal.Y - half, goal.Y + half));
-
-        // A slow ball close to the goal is worth leaving the line for.
-        var isLoose = match.Carrier is null && ball.Speed < 260f;
-        if (isLoose && Vector2.Distance(ball.Position, goal) < 130f)
+        // Leave the line for a slow ball nearby, or for a rival who is alone in front of the goal.
+        var mates = match.Team(keeper.Side).Where(mate => mate != keeper && mate.CanPlay);
+        var isLoose = match.Carrier is null && ball.Speed < 300f && distance < 190f;
+        var isAlone = match.Carrier is { } rival && rival.Side != keeper.Side && distance < 150f
+            && !mates.Any(mate => Vector2.Distance(mate.Position, ball.Position) < 45f);
+        if (isLoose || isAlone)
         {
             mind.Target = ball.Position;
+        }
+    }
+
+    /// <summary>
+    /// Reads a ball that comes fast to the goal: after the reaction time, once per shot, steps
+    /// aside or dives to where it will pass. A bad keeper reads it late and wrong.
+    /// </summary>
+    private void JudgeShot(IMatchView match, Footballer keeper, Mind mind, float deltaSeconds)
+    {
+        var ball = match.Ball;
+        var closing = -ball.Velocity.X * keeper.Side.Attack();
+        if (match.Carrier is not null || closing < 300f || ball.LastTouch == keeper.Side)
+        {
+            mind.ShotSeconds = 0f;
+            mind.ShotError = null;
+            return;
+        }
+
+        mind.ShotSeconds += deltaSeconds;
+        mind.ShotError ??= ((float)_random.NextDouble() * 2f - 1f) * _profile.KeeperError;
+        var seconds = (ball.Position.X - keeper.Position.X) * keeper.Side.Attack() / closing;
+        if (mind.ShotSeconds < _profile.ThinkSeconds || seconds <= 0f || !keeper.CanPlay || keeper.PhoneSeconds > 0f)
+        {
+            return;
+        }
+
+        var goal = match.Rules.Pitch.GoalOf(keeper.Side);
+        var y = ball.Position.Y + ball.Velocity.Y * seconds;
+        if (MathF.Abs(y - goal.Y) > match.Rules.Pitch.GoalWidth / 2f + 20f)
+        {
+            return;
+        }
+
+        var gap = y + mind.ShotError.Value - keeper.Position.Y;
+        mind.Target = new Vector2(keeper.Position.X, keeper.Position.Y + gap);
+        if (MathF.Abs(gap) > 16f && seconds < 0.34f)
+        {
+            mind.Dive = new Vector2(0f, Math.Clamp(gap / (seconds * Match.DiveSpeed), -1f, 1f));
         }
     }
 
@@ -268,6 +334,9 @@ public sealed class CpuSquad : ISquadController
             }
         }
 
+        // Unlike people, the computer knows when to stop.
+        mind.WantsCut = closest < 58f && player.CutCooldown <= 0f && _random.NextDouble() < _profile.CutChance * _profile.ThinkSeconds;
+
         // Run at the goal, bending away from whoever is in front.
         var direction = Match.SafeNormalize(goal - player.Position, player.Facing);
         foreach (var rival in match.Team(player.Side.Opponent()))
@@ -285,7 +354,6 @@ public sealed class CpuSquad : ISquadController
         }
 
         mind.Target = pitch.Clamp(player.Position + Match.SafeNormalize(direction, player.Facing) * 140f, 30f);
-        mind.Sprint = closest > 110f;
     }
 
     /// <summary>Chase the ball or keep the formation.</summary>
@@ -296,15 +364,13 @@ public sealed class CpuSquad : ISquadController
         if (match.Receiver == player)
         {
             mind.Target = Intercept(player, ball);
-            mind.Sprint = true;
             return;
         }
 
         var rank = teamHasBall ? int.MaxValue : RankToBall(match, player);
-        if (rank < _profile.Chasers || (rank == _profile.Chasers && !IsAnybodyClosing(match, player.Side)))
+        if (rank < _profile.Chasers || (rank == _profile.Chasers && !IsAnybodyElseClosing(match, player)))
         {
             mind.Target = Intercept(player, ball);
-            mind.Sprint = Vector2.Distance(player.Position, ball.Position) > 60f;
             var isClose = match.Carrier is { IsKeeper: false } && Vector2.Distance(player.Position, ball.Position) < 62f;
             mind.WantsSlide = isClose && player.CanPlay && _random.NextDouble() < _profile.TackleChance * _profile.ThinkSeconds;
             return;
@@ -313,18 +379,27 @@ public sealed class CpuSquad : ISquadController
         if (match.Carrier is { IsKeeper: false } rivalCarrier && !teamHasBall && Defend(match, player, rivalCarrier, rank) is { } spot)
         {
             mind.Target = spot;
-            mind.Sprint = Vector2.Distance(player.Position, spot) > 70f;
             return;
         }
 
-        // The formation slides with the ball: forward in attack, back in defense.
+        // The formation slides with the ball: open and forward in attack; in defense it closes in
+        // front of the goal and holds the line, instead of running all the way back to it.
         var pitch = match.Rules.Pitch;
         var home = Formation.Position(pitch, player.Side, player.Index, match.Rules.PlayersPerSide);
         var attack = player.Side.Attack();
-        var advance = (ball.Position.X - pitch.Width / 2f) * 0.62f + attack * pitch.Width * (teamHasBall ? 0.2f : -0.02f);
-        var target = new Vector2(home.X + advance, home.Y + (ball.Position.Y - pitch.Height / 2f) * 0.25f);
+        var isDefending = !teamHasBall && match.Carrier is not null;
+        var advance = (ball.Position.X - pitch.Width / 2f) * (isDefending ? 0.3f : 0.62f) + attack * pitch.Width * (teamHasBall ? 0.2f : -0.02f);
+        var width = isDefending ? 0.36f : 1f;
+        var target = new Vector2(
+            home.X + advance,
+            pitch.Height / 2f + (home.Y - pitch.Height / 2f) * width + (ball.Position.Y - pitch.Height / 2f) * (isDefending ? 0.45f : 0.25f));
+        if (isDefending && (ball.Position.X - player.Position.X) * attack > HoldDistance && (player.Position.X - target.X) * attack > 0f)
+        {
+            // Already between the ball and the goal, with time: wait here and only close the middle.
+            target.X = player.Position.X;
+        }
+
         mind.Target = pitch.Clamp(target, 36f);
-        mind.Sprint = Vector2.Distance(player.Position, mind.Target) > 130f;
     }
 
     /// <summary>
@@ -339,7 +414,11 @@ public sealed class CpuSquad : ISquadController
         if (rank == _profile.Chasers)
         {
             var toGoal = Match.SafeNormalize(goal - carrier.Position, Vector2.UnitX);
-            return pitch.Clamp(carrier.Position + carrier.Velocity * 0.25f + toGoal * _profile.CoverDistance, 24f);
+
+            // Wait for the carrier instead of running back in front of them: between these two
+            // distances, only step to the side that closes the way.
+            var cover = Math.Clamp(Vector2.Dot(player.Position - carrier.Position, toGoal), _profile.CoverDistance * 0.5f, _profile.CoverDistance * 1.7f);
+            return pitch.Clamp(carrier.Position + carrier.Velocity * 0.25f + toGoal * cover, 24f);
         }
 
         if (Vector2.Distance(player.Position, match.Ball.Position) > 300f)
@@ -372,11 +451,11 @@ public sealed class CpuSquad : ISquadController
     }
 
     /// <summary>
-    /// True if a player of the team is on the ball or running to it. The closest one may be in
+    /// True if another player of the team is on the ball or running to it. The closest one may be in
     /// the hands of a person who is looking elsewhere: then the next one has to go.
     /// </summary>
-    private static bool IsAnybodyClosing(IMatchView match, Side side) => match.Team(side)
-        .Where(player => !player.IsKeeper && player.CanPlay)
+    private static bool IsAnybodyElseClosing(IMatchView match, Footballer self) => match.Team(self.Side)
+        .Where(player => player != self && !player.IsKeeper && player.CanPlay)
         .Any(player =>
         {
             var delta = match.Ball.Position - player.Position;
@@ -406,7 +485,7 @@ public sealed class CpuSquad : ISquadController
             .Where(mate => Vector2.Distance(mate.Position, player.Position) > 70f)
             .MaxBy(mate =>
             {
-                var room = rivals.Min(rival => DistanceToSegment(rival.Position, player.Position, mate.Position));
+                var room = rivals.Min(rival => Match.DistanceToSegment(rival.Position, player.Position, mate.Position));
                 var progress = (mate.Position.X - player.Position.X) * attack;
                 return MathF.Min(room, 90f) + progress * 0.18f;
             });
@@ -436,13 +515,5 @@ public sealed class CpuSquad : ISquadController
         var delta = to - from;
         var distance = delta.Length();
         return distance < 3f ? Vector2.Zero : delta / distance * MathF.Min(1f, distance / 24f);
-    }
-
-    /// <summary>Distance from a point to a segment: how close a rival is to a passing lane.</summary>
-    private static float DistanceToSegment(Vector2 point, Vector2 from, Vector2 to)
-    {
-        var lane = to - from;
-        var along = Math.Clamp(Vector2.Dot(point - from, lane) / MathF.Max(1f, lane.LengthSquared()), 0f, 1f);
-        return Vector2.Distance(point, from + lane * along);
     }
 }

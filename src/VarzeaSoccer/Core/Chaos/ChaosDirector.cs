@@ -36,6 +36,24 @@ public sealed class ChaosDirector
         GagKind.FlyingBoot, GagKind.KeeperPhone, GagKind.DogThief, GagKind.IceCream, GagKind.Slipper,
     };
 
+    /// <summary>What fans bring from home.</summary>
+    private static readonly FlyingKind[] Throwables =
+    {
+        FlyingKind.Clog, FlyingKind.Popcorn, FlyingKind.PigHead, FlyingKind.PaperRoll,
+        FlyingKind.Radio, FlyingKind.Hen, FlyingKind.Dentures, FlyingKind.Cup,
+    };
+
+    /// <summary>How many of the last things thrown cannot be thrown again.</summary>
+    private const int ThrowMemoryLength = 4;
+
+    /// <summary>Whoever is this close to where something falls is hit by it.</summary>
+    private const float HitRadius = Footballer.Radius + 21f;
+
+    private const float PopcornRadius = 58f;
+    private const float ScareRadius = 90f;
+    private const float PuddleRadius = 24f;
+    private const float HenSpeed = 150f;
+
     private static readonly GagKind[] BigGags = { GagKind.Stampede, GagKind.PoppedBall };
 
     private readonly Match _match;
@@ -45,9 +63,11 @@ public sealed class ChaosDirector
     private readonly Queue<GagKind> _recent = new();
     private readonly List<FlyingThing> _flying = new();
     private readonly List<float> _bigMoments = new();
+    private readonly Queue<FlyingKind> _thrown = new();
     private float _playedSeconds;
     private float _quietSeconds;
     private float _nextQuietLimit;
+    private float _nextThrow;
     private float _warningLeft;
     private float _substituteLeft;
     private bool _bootIsLoose;
@@ -65,6 +85,7 @@ public sealed class ChaosDirector
         _random = random;
         _plan = ChaosPlan.Of(match.Rules.Chaos);
         _nextQuietLimit = NextQuietLimit();
+        _nextThrow = NextThrow();
 
         // Big gags are spread over the match, one per slice, at a random moment of the slice.
         var slice = match.Rules.HalfSeconds * 2f / Math.Max(1, _plan.BigGags);
@@ -114,6 +135,13 @@ public sealed class ChaosDirector
         else if (_plan.SmallGagSeconds > 0f && _quietSeconds >= _nextQuietLimit)
         {
             Start(PickSmall());
+        }
+
+        _nextThrow -= deltaSeconds;
+        if (_plan.ThrowSeconds > 0f && _nextThrow <= 0f)
+        {
+            _nextThrow = NextThrow();
+            ThrowFromTheStands(PickThrowable(), SomebodyNearTheBall());
         }
 
         if (_substituteLeft > 0f)
@@ -218,6 +246,42 @@ public sealed class ChaosDirector
         _events.Publish(new GagStarted(GagKind.FlyingBoot, player.Position));
     }
 
+    /// <summary>Someone sent the ball to the neighborhood: the fans answer with popcorn.</summary>
+    /// <param name="shooter">Who, if anybody admits it.</param>
+    internal void OnShotOver(Footballer? shooter)
+    {
+        if (_plan.ThrowSeconds > 0f && shooter is not null)
+        {
+            ThrowFromTheStands(FlyingKind.Popcorn, shooter);
+        }
+    }
+
+    /// <summary>A fan throws something at somebody, with the aim of a fan.</summary>
+    /// <param name="kind">What.</param>
+    /// <param name="target">At whom, or null for the middle of the pitch.</param>
+    internal void ThrowFromTheStands(FlyingKind kind, Footballer? target)
+    {
+        var pitch = _match.Rules.Pitch;
+        var aim = target is null ? pitch.Center : target.Position + target.Velocity * 0.6f;
+        var landing = pitch.Clamp(aim + new Vector2(Range(-24f, 24f), Range(-24f, 24f)), 24f);
+
+        // Never at the feet of a goal: things on the line would score or save by themselves.
+        landing.X = Math.Clamp(landing.X, 110f, pitch.Width - 110f);
+        var from = new Vector2(landing.X + Range(-160f, 160f), landing.Y < pitch.Height / 2f ? -30f : pitch.Height + 30f);
+        Throw(kind, from, landing, 330f);
+        _events.Publish(new ThingThrown(kind, landing));
+    }
+
+    /// <summary>True if a ball at a point touches something solid that fans threw.</summary>
+    /// <param name="point">Center of the ball.</param>
+    /// <param name="thing">What it touches.</param>
+    internal bool IsSolidAt(Vector2 point, out FlyingThing? thing)
+    {
+        thing = _flying.FirstOrDefault(other => other is { HasLanded: true, Kind: FlyingKind.PigHead }
+            && Vector2.Distance(other.Position, point) < FlyingThing.SolidRadius + Ball.Radius);
+        return thing is not null;
+    }
+
     /// <summary>
     /// The end of the watermelon. The kicker stays on their feet, to be looked at; everybody
     /// else nearby slips, and the match goes on with a sock.
@@ -262,6 +326,29 @@ public sealed class ChaosDirector
 
     /// <summary>A quiet limit a little shorter than the plan, so gags do not arrive like a bus.</summary>
     private float NextQuietLimit() => _plan.SmallGagSeconds * Range(0.6f, 1f);
+
+    /// <summary>Time until the next thing leaves the stands.</summary>
+    private float NextThrow() => _plan.ThrowSeconds * Range(0.6f, 1f);
+
+    /// <summary>Something that was not thrown recently.</summary>
+    private FlyingKind PickThrowable()
+    {
+        var options = Throwables.Where(kind => !_thrown.Contains(kind)).ToArray();
+        var kind = options[_random.Next(options.Length)];
+        _thrown.Enqueue(kind);
+        while (_thrown.Count > ThrowMemoryLength)
+        {
+            _thrown.Dequeue();
+        }
+
+        return kind;
+    }
+
+    /// <summary>One of the four outfield players closest to the ball.</summary>
+    private Footballer? SomebodyNearTheBall() => _match.Everybody
+        .Where(player => !player.IsKeeper && player.CanPlay)
+        .OrderBy(player => Vector2.DistanceSquared(player.Position, _match.Ball.Position))
+        .ElementAtOrDefault(_random.Next(4));
 
     /// <summary>Goalkeeper with less to do right now.</summary>
     private Footballer FarKeeper() =>
@@ -438,7 +525,7 @@ public sealed class ChaosDirector
         dog.Position += dog.Velocity * deltaSeconds;
     }
 
-    /// <summary>The seller walks in a straight line. Whoever sprints into the cart trips.</summary>
+    /// <summary>The seller walks in a straight line. Whoever runs into the cart trips.</summary>
     private void MoveSeller(float deltaSeconds)
     {
         if (Seller is not { } seller)
@@ -457,7 +544,7 @@ public sealed class ChaosDirector
             }
 
             var away = Match.SafeNormalize(delta, Vector2.UnitX);
-            if (player.Velocity.Length() > 175f && Vector2.Dot(player.Velocity, away) < -90f)
+            if (player.Velocity.Length() > 150f && Vector2.Dot(player.Velocity, away) < -90f)
             {
                 _match.KnockDown(player, player.Velocity * 0.7f, FallCause.Seller);
             }
@@ -471,7 +558,7 @@ public sealed class ChaosDirector
         }
     }
 
-    /// <summary>Boots only land; flip-flops land on people.</summary>
+    /// <summary>Things fly, fall on people, and some of them have a life after that.</summary>
     private void MoveFlying(float deltaSeconds)
     {
         foreach (var thing in _flying)
@@ -479,6 +566,7 @@ public sealed class ChaosDirector
             thing.Age += deltaSeconds;
             if (thing.HasLanded)
             {
+                Linger(thing, deltaSeconds);
                 continue;
             }
 
@@ -492,22 +580,137 @@ public sealed class ChaosDirector
 
             thing.Height = 0f;
             thing.HasLanded = true;
-            if (thing.Kind != FlyingKind.Slipper)
-            {
-                continue;
-            }
-
-            foreach (var player in _match.Everybody)
-            {
-                if (Vector2.Distance(player.Position, thing.Position) < Footballer.Radius + 16f)
-                {
-                    _match.KnockDown(player, new Vector2(thing.Velocity.X * 0.3f, 110f), FallCause.Slipper);
-                }
-            }
+            Land(thing);
         }
 
-        _flying.RemoveAll(thing => thing.Age > 7f);
+        _flying.RemoveAll(thing => thing.IsSpent || thing.Age > LifeOf(thing.Kind));
     }
+
+    /// <summary>Seconds that each thing stays, flight included.</summary>
+    private static float LifeOf(FlyingKind kind) => kind switch
+    {
+        FlyingKind.PigHead => 14f,
+        FlyingKind.Hen => 12f,
+        FlyingKind.Radio or FlyingKind.Cup => 9f,
+        _ => 7f,
+    };
+
+    /// <summary>What happens when something reaches the ground, or a head on the way to it.</summary>
+    private void Land(FlyingThing thing)
+    {
+        var push = new Vector2(thing.Velocity.X * 0.3f, thing.Velocity.Y > 0f ? 110f : -110f);
+        switch (thing.Kind)
+        {
+            case FlyingKind.Boot:
+                return;
+            case FlyingKind.Slipper:
+                foreach (var player in PeopleNear(thing.Position, HitRadius, includeKeepers: true))
+                {
+                    _match.KnockDown(player, push, FallCause.Slipper);
+                }
+
+                return;
+            case FlyingKind.Clog or FlyingKind.Radio:
+                foreach (var player in PeopleNear(thing.Position, HitRadius))
+                {
+                    _match.KnockDown(player, push, FallCause.Object);
+                }
+
+                break;
+            case FlyingKind.Popcorn:
+                foreach (var player in PeopleNear(thing.Position, PopcornRadius))
+                {
+                    if (_match.Carrier == player)
+                    {
+                        _match.LoseBall(player.Velocity * 0.6f);
+                    }
+
+                    player.SnackSeconds = 1.6f;
+                }
+
+                break;
+            case FlyingKind.PigHead:
+                foreach (var player in PeopleNear(thing.Position, ScareRadius))
+                {
+                    player.Facing = Match.SafeNormalize(player.Position - thing.Position, player.Facing);
+                    player.FooledSeconds = 0.7f;
+                }
+
+                break;
+            case FlyingKind.PaperRoll:
+                foreach (var player in PeopleNear(thing.Position, HitRadius + 8f))
+                {
+                    player.WrappedSeconds = 4f;
+                    thing.IsSpent = true;
+                }
+
+                break;
+        }
+
+        _events.Publish(new ThingLanded(thing.Kind, thing.Position));
+    }
+
+    /// <summary>What a thing does while it is on the ground.</summary>
+    private void Linger(FlyingThing thing, float deltaSeconds)
+    {
+        switch (thing.Kind)
+        {
+            case FlyingKind.Hen:
+                RunAround(thing, deltaSeconds);
+                foreach (var player in PeopleNear(thing.Position, Footballer.Radius + 9f).Where(player => player.Velocity.Length() > 110f))
+                {
+                    _match.KnockDown(player, player.Velocity * 0.7f, FallCause.Hen);
+                }
+
+                break;
+            case FlyingKind.Dentures:
+                if (PeopleNear(thing.Position, HitRadius).FirstOrDefault(player => player.CanPlay) is { } bitten)
+                {
+                    bitten.BittenSeconds = 4f;
+                    thing.IsSpent = true;
+                }
+
+                break;
+            case FlyingKind.Cup:
+                foreach (var player in PeopleNear(thing.Position, PuddleRadius).Where(player => player.Velocity.Length() > 110f))
+                {
+                    _match.KnockDown(player, player.Velocity * 0.9f, FallCause.Puddle);
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>A hen has no plan, but it has speed.</summary>
+    private void RunAround(FlyingThing hen, float deltaSeconds)
+    {
+        hen.MoodSeconds -= deltaSeconds;
+        if (hen.MoodSeconds <= 0f)
+        {
+            hen.MoodSeconds = Range(0.4f, 1.1f);
+            var angle = Range(0f, MathF.Tau);
+            hen.Velocity = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * HenSpeed;
+        }
+
+        var pitch = _match.Rules.Pitch;
+        var next = hen.Position + hen.Velocity * deltaSeconds;
+        var inside = new Vector2(Math.Clamp(next.X, 110f, pitch.Width - 110f), Math.Clamp(next.Y, 24f, pitch.Height - 24f));
+        if (inside != next)
+        {
+            hen.MoodSeconds = 0f;
+        }
+
+        hen.Position = inside;
+    }
+
+    /// <summary>
+    /// Players close to a point. Fans respect goalkeepers more than mothers do: only a flip-flop
+    /// reaches them, and never while they hold the ball.
+    /// </summary>
+    private Footballer[] PeopleNear(Vector2 point, float radius, bool includeKeepers = false) => _match.Everybody
+        .Where(player => !player.IsKeeper || (includeKeepers && _match.Carrier != player))
+        .Where(player => player.State is BodyState.Standing or BodyState.Sliding && Vector2.Distance(player.Position, point) < radius)
+        .ToArray();
 
     /// <summary>Random number in a range.</summary>
     private float Range(float min, float max) => min + (max - min) * (float)_random.NextDouble();

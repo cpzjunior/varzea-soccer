@@ -43,13 +43,18 @@ public static class FigureArt
         var speed = player.Velocity.Length();
         var lift = player.Height + (player.JumpSeconds > 0f ? MathF.Sin(player.JumpSeconds / 0.35f * MathF.PI) * 22f : 0f);
         var feet = ground + new Vector2(0f, FeetOffset - lift);
-        var flip = player.Facing.X < 0f;
+
+        // The goalkeeper steps sideways, but never stops watching the game.
+        var flip = player.IsKeeper ? player.Side == Side.Right : player.Facing.X < 0f;
         var sprites = renderer.Sprites;
 
         switch (player.State)
         {
             case BodyState.Tumbling:
                 Show("tumble", sprites.FrameAt(sprite, "tumble", clock), flip);
+                return;
+            case BodyState.Sliding when player.IsKeeper:
+                Show(player.Velocity.Y < 0f ? "dive_up" : "dive_down", 0, flip);
                 return;
             case BodyState.Sliding:
                 Show("slide", 0, flip);
@@ -63,6 +68,9 @@ public static class FigureArt
         var (animation, frame) =
             isWinning ? ("win", sprites.FrameAt(sprite, "win", clock)) :
             player.JumpSeconds > 0f ? ("header", 0) :
+            player.CutSeconds > 0f ? ("kick", 0) :
+            player.DummyPoseSeconds > 0f ? ("win", 1) :
+            player.SnackSeconds > 0f ? ("idle", (int)(seconds * 8f)) :
             player.PhoneSeconds > 0f ? ("phone", sprites.FrameAt(sprite, "phone", clock)) :
             player.Charge > 0f ? ("kick", 0) :
             player.KickCooldown > 0.12f && player.KickCooldown <= 0.3f ? ("kick", 1) :
@@ -76,13 +84,36 @@ public static class FigureArt
             DrawBubble(renderer, ground, seconds);
         }
 
+        if (player.FooledSeconds > 0f)
+        {
+            var head = ground + new Vector2(0f, -66f);
+            renderer.DrawTextCentered(renderer.UiFont, "?", head + new Vector2(2f, 2f), Color.Black * 0.6f, 0.95f);
+            renderer.DrawTextCentered(renderer.UiFont, "?", head, new Color(255, 224, 90), 0.95f);
+        }
+
         void Show(string name, int index, bool isFlipped)
         {
             sprites.Draw(renderer, sprite, name, index, feet, isFlipped, paint);
             sprites.DrawNumber(renderer, sprite, name, index, feet, isFlipped, number, NumberOver(kit));
+            var chest = sprites.ChestAt(sprite, name, index, feet, isFlipped);
+            if (player.WrappedSeconds > 0f)
+            {
+                DrawPaper(renderer, chest);
+            }
+
+            if (player.BittenSeconds > 0f)
+            {
+                sprites.Draw(renderer, "dentures", "ground", sprites.FrameAt("dentures", "ground", clock), feet + new Vector2(isFlipped ? 10f : -10f, 4f));
+            }
+
+            if (player.SnackSeconds > 0f)
+            {
+                sprites.Draw(renderer, "popcorn", "spin", 0, feet + new Vector2(isFlipped ? -13f : 13f, -12f));
+            }
+
             if (isStained)
             {
-                DrawStains(renderer, sprites.ChestAt(sprite, name, index, feet, isFlipped));
+                DrawStains(renderer, chest);
             }
         }
     }
@@ -147,23 +178,32 @@ public static class FigureArt
         renderer.Sprites.Draw(renderer, "seller", "walk", renderer.Sprites.FrameAt("seller", "walk", seconds), ground + new Vector2(0f, 15f));
     }
 
-    /// <summary>Draws a boot or a flip-flop, and the shadow that announces it.</summary>
+    /// <summary>Draws a boot, or anything that fans throw, and the shadow that announces it.</summary>
     /// <param name="renderer">Where to draw.</param>
     /// <param name="ground">Screen position under the thing.</param>
     /// <param name="landing">Screen position where it lands.</param>
     /// <param name="thing">What is flying.</param>
     public static void DrawFlying(Renderer renderer, Vector2 ground, Vector2 landing, FlyingThing thing)
     {
-        var name = thing.Kind == FlyingKind.Slipper ? "slipper" : "boot";
-        if (!thing.HasLanded && thing.Kind == FlyingKind.Slipper)
+        // The files are named after the values: "pighead", "paperroll"...
+        var name = thing.Kind.ToString().ToLowerInvariant();
+        if (!thing.HasLanded && thing.Kind != FlyingKind.Boot)
         {
             var pulse = 0.5f + 0.5f * MathF.Sin(thing.Age * 22f);
             renderer.FillEllipse(landing, 26f, 11f, new Color(200, 30, 30) * (0.25f + 0.3f * pulse));
         }
 
-        renderer.FillEllipse(ground, 11f, 4f, Color.Black * 0.3f);
-        var frame = thing.HasLanded ? 0 : renderer.Sprites.FrameAt(name, "spin", thing.Age);
-        renderer.Sprites.Draw(renderer, name, "spin", frame, ground - new Vector2(0f, thing.Height - 4f));
+        var isFlat = thing.HasLanded && thing.Kind is FlyingKind.Popcorn or FlyingKind.Cup or FlyingKind.PaperRoll;
+        if (!isFlat)
+        {
+            renderer.FillEllipse(ground, 11f, 4f, Color.Black * 0.3f);
+        }
+
+        // Boots and rubber flip-flops lie the way they fell; the others have a drawing for it.
+        var hasGround = thing.Kind is not (FlyingKind.Boot or FlyingKind.Slipper);
+        var animation = thing.HasLanded && hasGround ? "ground" : "spin";
+        var frame = thing.HasLanded && !hasGround ? 0 : renderer.Sprites.FrameAt(name, animation, thing.Age);
+        renderer.Sprites.Draw(renderer, name, animation, frame, ground - new Vector2(0f, thing.Height - 4f), thing.HasLanded && thing.Kind == FlyingKind.Hen && thing.Velocity.X < 0f);
     }
 
     /// <summary>Draws whatever is being kicked.</summary>
@@ -191,6 +231,20 @@ public static class FigureArt
     /// <summary>A number that can be read over any shirt.</summary>
     private static Color NumberOver(Color kit) =>
         kit.R * 0.3f + kit.G * 0.59f + kit.B * 0.11f > 150f ? new Color(40, 30, 58) : new Color(255, 250, 240);
+
+    /// <summary>Three turns of toilet paper, and a loose end.</summary>
+    private static void DrawPaper(Renderer renderer, Vector2 chest)
+    {
+        var paper = new Color(250, 248, 255);
+        var shade = new Color(196, 190, 214);
+        foreach (var (y, tilt) in new[] { (-7f, 2f), (0f, -2f), (7f, 2f) })
+        {
+            renderer.DrawLine(chest + new Vector2(-10f, y + tilt + 1.5f), chest + new Vector2(10f, y - tilt + 1.5f), shade, 5f);
+            renderer.DrawLine(chest + new Vector2(-10f, y + tilt), chest + new Vector2(10f, y - tilt), paper, 4f);
+        }
+
+        renderer.DrawLine(chest + new Vector2(-10f, 9f), chest + new Vector2(-19f, 16f), paper, 4f);
+    }
 
     /// <summary>What is left of the watermelon.</summary>
     private static void DrawStains(Renderer renderer, Vector2 chest)

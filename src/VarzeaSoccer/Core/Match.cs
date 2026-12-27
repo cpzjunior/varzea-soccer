@@ -27,11 +27,44 @@ public sealed class Match : IMatchView
     /// <summary>Rivals wait this far from the ball before a kickoff.</summary>
     private const float KickoffRadius = 95f;
 
-    private const float RunSpeed = 168f;
-    private const float SprintSpeed = 226f;
+    private const float RunSpeed = 196f;
     private const float KeeperSpeed = 180f;
     private const float SlideSpeed = 400f;
     private const float SlideSeconds = 0.34f;
+
+    /// <summary>Fastest dive of a goalkeeper, how long it lasts, and the time to get up.</summary>
+    internal const float DiveSpeed = 330f;
+
+    private const float DiveSeconds = 0.36f;
+    private const float DiveRecoverySeconds = 0.5f;
+
+    /// <summary>A cut is short and faster than any run.</summary>
+    private const float CutSpeed = 330f;
+
+    private const float CutSeconds = 0.17f;
+    private const float CutRestSeconds = 1f;
+
+    /// <summary>Pressing twice by accident is not insisting.</summary>
+    private const float CutForgivenessSeconds = 0.35f;
+
+    /// <summary>Rivals this close believe a dribble, for this long; some of them sit down.</summary>
+    private const float FoolDistance = 66f;
+
+    private const float FooledSeconds = 0.5f;
+    private const double SitDownChance = 0.18;
+
+    /// <summary>A pass goes through if the button was pressed this long before it arrived.</summary>
+    private const float DummyWindowSeconds = 0.4f;
+
+    private const float DummyReach = 32f;
+
+    /// <summary>With the ball in the hands of a goalkeeper, rivals are kept this far, pushed at this speed.</summary>
+    private const float KeeperRespect = 88f;
+
+    private const float KeeperPushSpeed = 330f;
+
+    /// <summary>In front of their goal, keepers can take the ball from the feet of a rival.</summary>
+    private const float KeeperArea = 170f;
     private const float MissedTackleSeconds = 1f;
     private const float GoodTackleSeconds = 0.25f;
 
@@ -64,7 +97,7 @@ public sealed class Match : IMatchView
     private const float HeaderReach = 40f;
 
     /// <summary>
-    /// Speed of a pass when it arrives: faster than a sprint, so nobody runs after their own ball.
+    /// Speed of a pass when it arrives: faster than any player, so nobody runs after their own ball.
     /// </summary>
     private const float PassArrivalSpeed = 310f;
 
@@ -320,6 +353,7 @@ public sealed class Match : IMatchView
         }
 
         SeparateBodies();
+        GuardKeeper(deltaSeconds);
         Tackle();
         Press(deltaSeconds);
         FollowCowAttempt(deltaSeconds);
@@ -331,6 +365,7 @@ public sealed class Match : IMatchView
         }
         else if (!Chaos.IsDogCarrying)
         {
+            LetThrough();
             MoveLooseBall(deltaSeconds, canScore: true);
             if (Phase == MatchPhase.Playing)
             {
@@ -364,10 +399,20 @@ public sealed class Match : IMatchView
             player.Charge = 0f;
             if (player.IsKeeper)
             {
+                if (command.Slide)
+                {
+                    StartDive(player, command.Move);
+                }
+
                 return;
             }
 
-            if (command.Slide)
+            if (command.Dummy && Receiver == player && Carrier is null && !Ball.IsLofted)
+            {
+                player.DummySeconds = DummyWindowSeconds;
+            }
+
+            if (command.Slide && player.FooledSeconds <= 0f)
             {
                 StartSlide(player, command.Move);
             }
@@ -379,7 +424,11 @@ public sealed class Match : IMatchView
             return;
         }
 
-        if (command.Pass)
+        if (command.Cut && !player.IsKeeper)
+        {
+            Cut(player, command.Move);
+        }
+        else if (command.Pass)
         {
             PassOrDribbleCow(player, command);
         }
@@ -411,8 +460,8 @@ public sealed class Match : IMatchView
                 if (player.StateSeconds <= 0f)
                 {
                     player.State = BodyState.Down;
-                    player.StateSeconds = player.SlideWorked ? GoodTackleSeconds : MissedTackleSeconds;
-                    if (!player.SlideWorked)
+                    player.StateSeconds = player.IsKeeper ? DiveRecoverySeconds : player.SlideWorked ? GoodTackleSeconds : MissedTackleSeconds;
+                    if (!player.SlideWorked && !player.IsKeeper)
                     {
                         _events.Publish(new TackleMissed(player));
                     }
@@ -452,13 +501,21 @@ public sealed class Match : IMatchView
     /// <summary>Accelerates towards the commanded direction.</summary>
     private void Run(Footballer player, PlayerCommand command, float deltaSeconds)
     {
-        var move = command.Move;
+        if (player.CutSeconds > 0f)
+        {
+            player.Velocity = player.CutVelocity;
+            player.Position += player.Velocity * deltaSeconds;
+            return;
+        }
+
+        // Whoever believed a dribble keeps going to where the ball is not.
+        var move = player.FooledSeconds > 0f ? player.Facing * 0.7f : command.Move;
         if (move.LengthSquared() > 1f)
         {
             move = Vector2.Normalize(move);
         }
 
-        var speed = player.IsKeeper ? KeeperSpeed : command.Sprint ? SprintSpeed : RunSpeed;
+        var speed = player.IsKeeper ? KeeperSpeed : RunSpeed;
         if (Carrier == player)
         {
             // Nobody runs as fast with a ball as without it, and charging a shot takes balance.
@@ -466,6 +523,9 @@ public sealed class Match : IMatchView
         }
 
         speed *= player.BootlessSeconds > 0f ? 0.72f : 1f;
+        speed *= player.WrappedSeconds > 0f ? 0.55f : 1f;
+        speed *= player.BittenSeconds > 0f ? 0.65f : 1f;
+        speed *= player.SnackSeconds > 0f ? 0f : 1f;
         speed *= player.BoostSeconds > 0f ? 1.3f : 1f;
         speed *= player.PhoneSeconds > 0f ? 0f : 1f;
 
@@ -491,19 +551,28 @@ public sealed class Match : IMatchView
         player.Velocity = player.Facing * SlideSpeed;
     }
 
+    /// <summary>Throws a goalkeeper to one side. The length of the move is the strength of the dive.</summary>
+    private static void StartDive(Footballer keeper, Vector2 move)
+    {
+        keeper.State = BodyState.Sliding;
+        keeper.StateSeconds = DiveSeconds;
+        keeper.SlideWorked = false;
+        keeper.Velocity = (move.LengthSquared() > 1f ? Vector2.Normalize(move) : move) * DiveSpeed;
+    }
+
     /// <summary>Checks what every slide hit. There are no fouls: from any side is fair.</summary>
     private void Tackle()
     {
         foreach (var slider in Everybody)
         {
-            if (slider.State != BodyState.Sliding)
+            if (slider.State != BodyState.Sliding || slider.IsKeeper)
             {
                 continue;
             }
 
             foreach (var victim in Team(slider.Side.Opponent()))
             {
-                if (victim.IsKeeper || Vector2.Distance(slider.Position, victim.Position) > Footballer.Radius * 2f + 6f)
+                if (victim.IsKeeper || victim.CutSeconds > 0f || Vector2.Distance(slider.Position, victim.Position) > Footballer.Radius * 2f + 6f)
                 {
                     continue;
                 }
@@ -539,17 +608,18 @@ public sealed class Match : IMatchView
         }
     }
 
-    /// <summary>An opponent who leans on the carrier long enough takes the ball. Sprinting makes it easier.</summary>
+    /// <summary>An opponent who leans on the carrier long enough takes the ball.</summary>
     private void Press(float deltaSeconds)
     {
-        if (Carrier is null || Carrier.IsKeeper)
+        if (Carrier is null || Carrier.IsKeeper || Carrier.CutSeconds > 0f)
         {
             _pressure = 0f;
             return;
         }
 
         var thief = Team(Carrier.Side.Opponent())
-            .Where(player => player.CanPlay && !player.IsKeeper && player.KickCooldown <= 0f)
+            .Where(player => player.CanPlay && player.KickCooldown <= 0f && player.FooledSeconds <= 0f)
+            .Where(player => !player.IsKeeper || (player.PhoneSeconds <= 0f && Vector2.Distance(player.Position, Rules.Pitch.GoalOf(player.Side)) < KeeperArea))
             .Where(player => Vector2.Distance(player.Position, Ball.Position) < Footballer.Radius + Ball.Radius + 5f)
             .MinBy(player => Vector2.DistanceSquared(player.Position, Ball.Position));
 
@@ -559,8 +629,7 @@ public sealed class Match : IMatchView
             return;
         }
 
-        var isSprinting = Carrier.Velocity.Length() > RunSpeed;
-        _pressure += deltaSeconds * (isSprinting ? 1.8f : 1f) * (thief.IsMarking ? MarkingFactor : 1f);
+        _pressure += deltaSeconds * (thief.IsMarking ? MarkingFactor : 1f);
         if (_pressure >= StealSeconds)
         {
             Carrier.KickCooldown = 0.6f;
@@ -608,6 +677,28 @@ public sealed class Match : IMatchView
         }
     }
 
+    /// <summary>
+    /// There are no fouls, but there are limits: nobody touches a goalkeeper who holds the ball.
+    /// </summary>
+    private void GuardKeeper(float deltaSeconds)
+    {
+        if (Carrier is not { IsKeeper: true } keeper)
+        {
+            return;
+        }
+
+        foreach (var rival in Team(keeper.Side.Opponent()))
+        {
+            var delta = rival.Position - keeper.Position;
+            var overlap = KeeperRespect - delta.Length();
+            if (overlap > 0f)
+            {
+                var away = SafeNormalize(delta + new Vector2(keeper.Side.Attack() * 20f, 0f), new Vector2(keeper.Side.Attack(), 0f));
+                rival.Position = Rules.Pitch.Clamp(rival.Position + away * MathF.Min(overlap, KeeperPushSpeed * deltaSeconds), Footballer.Radius);
+            }
+        }
+    }
+
     /// <summary>Keeps the ball in front of its carrier.</summary>
     private void HoldBall(Footballer carrier, float deltaSeconds)
     {
@@ -620,6 +711,13 @@ public sealed class Match : IMatchView
     /// <summary>A pass, or the ball sent past a cow when one is right ahead.</summary>
     private void PassOrDribbleCow(Footballer player, PlayerCommand command)
     {
+        if (player.IsKeeper)
+        {
+            // Over the heads of whoever is waiting in front.
+            Cross(player, command);
+            return;
+        }
+
         var aim = command.AimAt is { } point
             ? SafeNormalize(point - player.Position, player.Facing)
             : SafeNormalize(command.Move, player.Facing);
@@ -631,15 +729,129 @@ public sealed class Match : IMatchView
         }
 
         var mate = command.AimAt is null ? BestReceiver(player, aim) : ClosestMate(player, command.AimAt.Value);
-        var target = command.AimAt ?? (mate is null ? player.Position + aim * 260f : mate.Position + mate.Velocity * 0.25f);
+        var target = command.AimAt ?? (mate is null ? player.Position + aim * 260f : Meet(mate));
         var distance = Vector2.Distance(Ball.Position, target);
 
         // With exponential drag, a rolling ball loses drag units of speed per unit of distance. So
         // the speed at the end plus drag x distance is the speed it must leave with.
-        var speed = Math.Clamp(distance * CurrentDrag() + PassArrivalSpeed, 380f, 780f);
+        var speed = PassSpeed(distance);
         var direction = SafeNormalize(target - Ball.Position, aim);
         Kick(player, direction * speed, climb: distance > 380f ? 150f : 0f, isShot: false, power: 0.25f);
         Receiver = mate;
+    }
+
+    /// <summary>
+    /// A short burst to one side, with the ball. Rivals at hand go the other way. Insisting
+    /// before the rest is over ends on the ground.
+    /// </summary>
+    private void Cut(Footballer player, Vector2 stick)
+    {
+        if (player.CutCooldown > 0f)
+        {
+            if (player.CutCooldown < CutRestSeconds - CutForgivenessSeconds)
+            {
+                KnockDown(player, player.Facing * 120f, FallCause.OwnBall);
+            }
+
+            return;
+        }
+
+        var direction = CutDirection(player, stick);
+        player.Charge = 0f;
+        player.CutSeconds = CutSeconds;
+        player.CutCooldown = CutRestSeconds;
+        player.CutVelocity = direction * CutSpeed;
+        player.Facing = direction;
+        _pressure = 0f;
+
+        _events.Publish(new BallCut(player, Fool(player, canSitDown: true)));
+    }
+
+    /// <summary>
+    /// Across the run and a little ahead. A diagonal stick chooses the side; otherwise it is
+    /// the one with more room.
+    /// </summary>
+    private Vector2 CutDirection(Footballer player, Vector2 stick)
+    {
+        var run = SafeNormalize(stick, player.Facing);
+        var isVertical = MathF.Abs(run.X) < 0.35f;
+        var ahead = isVertical ? new Vector2(0f, MathF.Sign(run.Y)) : new Vector2(MathF.Sign(run.X), 0f);
+        var across = isVertical ? Vector2.UnitX : Vector2.UnitY;
+        var side = !isVertical && MathF.Abs(run.Y) > 0.35f
+            ? MathF.Sign(run.Y)
+            : RoomAt(player.Position + across * 60f) >= RoomAt(player.Position - across * 60f) ? 1f : -1f;
+        return Vector2.Normalize(across * side + ahead * 0.45f);
+
+        // Distance to the closest rival, or to nothing at all outside the fences.
+        float RoomAt(Vector2 point) => Rules.Pitch.Clamp(point, Footballer.Radius) != point
+            ? 0f
+            : Team(player.Side.Opponent()).Min(rival => Vector2.Distance(rival.Position, point));
+    }
+
+    /// <summary>Sends the rivals near a dribble to the wrong place.</summary>
+    /// <returns>How many believed it.</returns>
+    private int Fool(Footballer artist, bool canSitDown)
+    {
+        var count = 0;
+        foreach (var rival in Team(artist.Side.Opponent()))
+        {
+            if (rival.IsKeeper || !rival.CanPlay || Vector2.Distance(rival.Position, artist.Position) > FoolDistance)
+            {
+                continue;
+            }
+
+            count++;
+            rival.FooledSeconds = FooledSeconds;
+            if (canSitDown && _random.NextDouble() < SitDownChance)
+            {
+                KnockDown(rival, rival.Facing * 90f, FallCause.Cut);
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>A pass reaches somebody who asked to let it go: it goes on to the next teammate.</summary>
+    private void LetThrough()
+    {
+        if (Receiver is not { DummySeconds: > 0f, CanPlay: true } player || Ball.LastTouch != player.Side
+            || Vector2.Distance(player.Position, Ball.Position) > DummyReach)
+        {
+            return;
+        }
+
+        player.DummySeconds = 0f;
+        player.DummyPoseSeconds = 0.35f;
+        player.KickCooldown = 0.6f;
+        var next = BestReceiver(player, SafeNormalize(Ball.Velocity, player.Facing));
+        if (next is not null)
+        {
+            // The same ball with a little destiny: it bends to the teammate and has the legs to get there.
+            var target = Meet(next);
+            Ball.Velocity = SafeNormalize(target - Ball.Position, player.Facing) * PassSpeed(Vector2.Distance(Ball.Position, target));
+        }
+
+        Receiver = next;
+        Fool(player, canSitDown: false);
+        _events.Publish(new DummyPlayed(player, next));
+    }
+
+    /// <summary>Speed of a pass when it leaves the foot.</summary>
+    private float PassSpeed(float distance) => Math.Clamp(distance * CurrentDrag() + PassArrivalSpeed, 380f, 780f);
+
+    /// <summary>Where a running teammate will be when the pass gets there.</summary>
+    private Vector2 Meet(Footballer mate)
+    {
+        // The flight depends on the place and the place on the flight: a few rounds settle both.
+        var target = mate.Position;
+        for (var i = 0; i < 3; i++)
+        {
+            var distance = Vector2.Distance(Ball.Position, target);
+            var flight = distance / ((PassSpeed(distance) + PassArrivalSpeed) / 2f);
+            target = Rules.Pitch.Clamp(mate.Position + mate.Velocity * flight, 30f);
+        }
+
+        return target;
     }
 
     /// <summary>Shoots at the goal, or straight ahead when the player is not looking at it.</summary>
@@ -784,7 +996,10 @@ public sealed class Match : IMatchView
             }
 
             var alignment = Vector2.Dot(delta / distance, aim);
-            var score = alignment - distance / 1400f;
+
+            // Between two teammates in the same direction, the free one: a rival on the way costs a lot.
+            var room = Team(player.Side.Opponent()).Where(rival => rival.CanPlay).Min(rival => DistanceToSegment(rival.Position, player.Position, mate.Position));
+            var score = alignment - distance / 1400f - 0.35f * (1f - MathF.Min(room / 45f, 1f));
             if (alignment > 0.45f && score > bestScore)
             {
                 bestScore = score;
@@ -970,6 +1185,7 @@ public sealed class Match : IMatchView
                 {
                     _shotOverPublished = true;
                     _events.Publish(new ShotOver(shooter));
+                    Chaos.OnShotOver(Ball.LastKicker);
                 }
 
                 BounceSound(MathF.Abs(velocity.X));
@@ -983,9 +1199,22 @@ public sealed class Match : IMatchView
         return false;
     }
 
-    /// <summary>Bounces the ball off the cows.</summary>
+    /// <summary>Bounces the ball off the cows, and off what is left of a pig.</summary>
     private void HitCows()
     {
+        if (Ball.Height < 20f && Chaos.IsSolidAt(Ball.Position, out var thing))
+        {
+            var side = SafeNormalize(Ball.Position - thing!.Position, Vector2.UnitY);
+            Ball.Position = thing.Position + side * (FlyingThing.SolidRadius + Ball.Radius);
+            var speed = Vector2.Dot(Ball.Velocity, side);
+            if (speed < 0f)
+            {
+                BounceSound(-speed);
+                Ball.Velocity -= side * speed * 1.6f;
+                Ball.IsShot = false;
+            }
+        }
+
         foreach (var cow in _cows)
         {
             var delta = Ball.Position - cow.Position;
@@ -1018,8 +1247,10 @@ public sealed class Match : IMatchView
 
         foreach (var player in Everybody)
         {
-            var reach = player.IsKeeper && player.PhoneSeconds <= 0f ? 18f : 10f;
-            if (!player.CanPlay || player.KickCooldown > 0f || Ball.Height > (player.IsKeeper ? 58f : 34f)
+            // Two arms reach farther than one belly, above all in the air.
+            var isDiving = player.IsKeeper && player.State == BodyState.Sliding;
+            var reach = isDiving ? 22f : player.IsKeeper && player.PhoneSeconds <= 0f ? 13f : 10f;
+            if (!(player.CanPlay || isDiving) || player.KickCooldown > 0f || Ball.Height > (player.IsKeeper ? 58f : 34f)
                 || Vector2.Distance(player.Position, Ball.Position) > reach + Ball.Radius)
             {
                 continue;
@@ -1082,8 +1313,9 @@ public sealed class Match : IMatchView
         }
 
         var closest = Everybody
-            .Where(player => player.CanPlay && player.KickCooldown <= 0f && player.PhoneSeconds <= 0f)
+            .Where(player => player.CanPlay && player.KickCooldown <= 0f && player.PhoneSeconds <= 0f && player.FooledSeconds <= 0f && player.DummySeconds <= 0f)
             .Where(player => !Ball.IsShot || Ball.Speed < 330f || player.Side != Ball.LastTouch)
+            .Where(player => !player.IsKeeper || Ball.Speed < 330f) // Faster than this it is a save, or it is not.
             .Where(player => Vector2.Distance(player.Position, Ball.Position) < Footballer.Radius + Ball.Radius + 3f)
             .MinBy(player => Vector2.DistanceSquared(player.Position, Ball.Position));
 
@@ -1185,6 +1417,14 @@ public sealed class Match : IMatchView
 
     /// <summary>Z of the cross product: positive if <paramref name="b"/> is clockwise from <paramref name="a"/> on the screen.</summary>
     private static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
+
+    /// <summary>Distance from a point to a segment: how close a rival is to a passing lane.</summary>
+    internal static float DistanceToSegment(Vector2 point, Vector2 from, Vector2 to)
+    {
+        var lane = to - from;
+        var along = Math.Clamp(Vector2.Dot(point - from, lane) / MathF.Max(1f, lane.LengthSquared()), 0f, 1f);
+        return Vector2.Distance(point, from + lane * along);
+    }
 
     /// <summary>Rotates a vector.</summary>
     private static Vector2 Rotate(Vector2 vector, float angle) => Vector2.Transform(vector, Matrix3x2.CreateRotation(angle));

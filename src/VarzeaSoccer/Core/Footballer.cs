@@ -77,8 +77,26 @@ public sealed class Footballer
     /// <summary>Seconds left of the jump of a header.</summary>
     public float JumpSeconds { get; internal set; }
 
+    /// <summary>Seconds left of a cut: nobody takes the ball from them meanwhile.</summary>
+    public float CutSeconds { get; internal set; }
+
+    /// <summary>Seconds left with the legs open, after letting a pass go through.</summary>
+    public float DummyPoseSeconds { get; internal set; }
+
+    /// <summary>Seconds left running the wrong way, after believing a dribble.</summary>
+    public float FooledSeconds { get; internal set; }
+
+    /// <summary>Seconds left eating popcorn from the ground. Priorities.</summary>
+    public float SnackSeconds { get; internal set; }
+
+    /// <summary>Seconds left wrapped in toilet paper, which is slow.</summary>
+    public float WrappedSeconds { get; internal set; }
+
+    /// <summary>Seconds left with somebody else's dentures on the ankle.</summary>
+    public float BittenSeconds { get; internal set; }
+
     /// <summary>True if they can obey commands and play the ball.</summary>
-    public bool CanPlay => State == BodyState.Standing;
+    public bool CanPlay => State == BodyState.Standing && SnackSeconds <= 0f;
 
     /// <summary>Upward speed while flying.</summary>
     internal float Climb { get; set; }
@@ -97,6 +115,15 @@ public sealed class Footballer
 
     /// <summary>Where the header should go, or null to aim with the stick.</summary>
     internal Vector2? HeaderAim { get; set; }
+
+    /// <summary>A second cut before this ends is a trip over the ball.</summary>
+    internal float CutCooldown { get; set; }
+
+    /// <summary>Velocity of the current cut.</summary>
+    internal Vector2 CutVelocity { get; set; }
+
+    /// <summary>Seconds left to let a pass go through: pressing a little early still works.</summary>
+    internal float DummySeconds { get; set; }
 
     /// <summary>True while they press the carrier.</summary>
     internal bool IsMarking { get; set; }
@@ -124,6 +151,14 @@ public sealed class Footballer
         HeaderSeconds = 0f;
         JumpSeconds = 0f;
         IsMarking = false;
+        CutSeconds = 0f;
+        CutCooldown = 0f;
+        DummySeconds = 0f;
+        DummyPoseSeconds = 0f;
+        FooledSeconds = 0f;
+        SnackSeconds = 0f;
+        WrappedSeconds = 0f;
+        BittenSeconds = 0f;
     }
 
     /// <summary>Counts the timers down.</summary>
@@ -136,5 +171,13 @@ public sealed class Footballer
         JumpSeconds = MathF.Max(0f, JumpSeconds - deltaSeconds);
         KickCooldown = MathF.Max(0f, KickCooldown - deltaSeconds);
         Immunity = MathF.Max(0f, Immunity - deltaSeconds);
+        CutSeconds = MathF.Max(0f, CutSeconds - deltaSeconds);
+        CutCooldown = MathF.Max(0f, CutCooldown - deltaSeconds);
+        DummySeconds = MathF.Max(0f, DummySeconds - deltaSeconds);
+        DummyPoseSeconds = MathF.Max(0f, DummyPoseSeconds - deltaSeconds);
+        FooledSeconds = MathF.Max(0f, FooledSeconds - deltaSeconds);
+        SnackSeconds = MathF.Max(0f, SnackSeconds - deltaSeconds);
+        WrappedSeconds = MathF.Max(0f, WrappedSeconds - deltaSeconds);
+        BittenSeconds = MathF.Max(0f, BittenSeconds - deltaSeconds);
     }
 }

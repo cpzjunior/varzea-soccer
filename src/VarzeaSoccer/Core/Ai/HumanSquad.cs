@@ -6,11 +6,12 @@ namespace VarzeaSoccer.Core.Ai;
 
 /// <summary>What the person wants, whatever the device.</summary>
 /// <param name="Move">Direction and intensity.</param>
-/// <param name="Sprint">Run faster.</param>
 /// <param name="PassPressed">Pass or, without the ball, change player.</param>
 /// <param name="ShootHeld">Charge a shot; mark the carrier; or head a high ball.</param>
 /// <param name="CrossPressed">Cross or, without the ball, slide.</param>
-public readonly record struct HumanInput(Vector2 Move, bool Sprint, bool PassPressed, bool ShootHeld, bool CrossPressed);
+/// <param name="CutPressed">Cut to one side with the ball.</param>
+/// <param name="DummyPressed">Let the pass that is arriving go through.</param>
+public readonly record struct HumanInput(Vector2 Move, bool PassPressed, bool ShootHeld, bool CrossPressed, bool CutPressed = false, bool DummyPressed = false);
 
 /// <summary>
 /// A team with one player in the hands of a person and the others played by the computer.
@@ -50,17 +51,22 @@ public sealed class HumanSquad : ISquadController
         var hasBall = match.Carrier == selected;
         var isMarking = !hasBall && input.ShootHeld && match.Carrier is { IsKeeper: false } carrier && carrier.Side != side;
 
+        // The pass changes the player in the hands of the person, but the stick still points to
+        // where the previous one was going.
+        var isReceiving = !hasBall && match.Receiver == selected && !match.Ball.IsLofted;
+
         // The button that marks is the one that shoots. After stealing the ball it must be
         // released first, or the steal would turn into a shot by accident.
         _isHoldingToMark = input.ShootHeld && (_isHoldingToMark || isMarking);
         commands[selected.Index] = new PlayerCommand(
-            isMarking ? Shadow(match, selected, input.Move) : input.Move,
-            input.Sprint,
+            isMarking ? Shadow(match, selected, input.Move) : isReceiving ? Meet(match, selected, input.Move) : input.Move,
             Pass: hasBall && input.PassPressed,
             ShootHeld: input.ShootHeld && !_isHoldingToMark,
             Cross: hasBall && input.CrossPressed,
             Slide: !hasBall && input.CrossPressed,
-            Mark: isMarking);
+            Mark: isMarking,
+            Cut: hasBall && input.CutPressed,
+            Dummy: isReceiving && input.DummyPressed);
     }
 
     /// <summary>Runs after the ball of the carrier; the stick still corrects the way.</summary>
@@ -69,6 +75,16 @@ public sealed class HumanSquad : ISquadController
         var target = match.Ball.Position + match.Ball.Velocity * 0.18f;
         var chase = Match.SafeNormalize(target - player.Position, player.Facing);
         return Match.SafeNormalize(chase + stick * 0.6f, chase);
+    }
+
+    /// <summary>Goes to the line of the pass; the stick chooses to meet it earlier or later.</summary>
+    private static Vector2 Meet(IMatchView match, Footballer player, Vector2 stick)
+    {
+        var ball = match.Ball;
+        var direction = Match.SafeNormalize(ball.Velocity, player.Facing);
+        var ahead = MathF.Max(0f, Vector2.Dot(player.Position - ball.Position, direction));
+        var toLine = ball.Position + direction * ahead - player.Position;
+        return toLine / MathF.Max(24f, toLine.Length()) + stick * 0.45f;
     }
 
     /// <summary>

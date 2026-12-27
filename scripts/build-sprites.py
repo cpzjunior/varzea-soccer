@@ -2,7 +2,7 @@
 
 Usage: pip install numpy pillow
        python scripts/build-sprites.py [output folder]
-Default output: src/VarzeaSoccer/Content/Sprites
+Default output: src/VarzeaSoccer/Content/Sprites, and the icon of the game in src/VarzeaSoccer
 
 Every figure is a list of simple shapes (ellipses, capsules, polygons) drawn from back to front.
 Each shape gets an outline, a shadow at the bottom right and a light at the top left, always
@@ -380,7 +380,14 @@ def person(name):
     run = [pose(hip=(-1, bob[i]), lean=3.4, tilt=(1, (bob[i - 1] - bob[i]) * 0.4), mood="effort", leg=legs[i], far_leg=legs[(i + 3) % 6],
                 foot=feet[i], far_foot=feet[(i + 3) % 6], near=front_arm[i], away=back_arm[i]) for i in range(6)]
     spread = dict(near=((-9, -1), (-15, -5)), away=((9, -1), (15, -5)), leg=((-6.5, 5), (-12, 10)), far_leg=((7, 5), (12.5, 9.5)), foot=0.5, far_foot=-0.4, open_hands=True)
+    # Only the goalkeeper flies on purpose: stretched out, up or down the screen.
+    stretched = dict(near=((-7, -13), (-3, -27)), away=((10, -13), (8, -27)), leg=((-4, 7), (-6, 14)), far_leg=((4, 7), (2, 14.4)), foot=0.9, far_foot=0.8, open_hands=True)
+    dives = {
+        "dive_up": (1, [pose(turn=0.55, move=(0, -2), mood="effort", **stretched)]),
+        "dive_down": (1, [pose(turn=2.3, move=(-4, 0), mood="scared", **stretched)]),
+    } if name == "keeper" else {}
     write(name, FEET, {
+        **dives,
         "idle": (2.5, [pose(), pose(hip=(0, 0.7), tilt=(0, -0.3))]),
         "run": (13, run),
         "kick": (12, [
@@ -640,6 +647,174 @@ def things():
 
 
 # ---------------------------------------------------------------------------------------------
+# What fans bring from home. Each one has "spin", in the air, and "ground", after that.
+
+def thrown():
+    size, middle = (44, 44), (22, 22)
+
+    def write_thing(name, draw, ground, fps=6):
+        spin = [draw(Canvas(size, i * math.tau / 8, middle), i) for i in range(8)]
+        write(name, (22, 34), {"spin": (15, spin), "ground": (fps, ground)})
+
+    def clog(c, _):
+        wood, strap = ramp("#c98d4e"), ramp("#d2453c")
+        c.part(c.ellipse(29, 22, 10, 7.4) | c.ellipse(13, 22, 7.4, 5.8) | c.capsule(13, 22, 29, 22, 5.4), wood, (1.8, 2), (1.6, 1.6))
+        for y in (18.4, 25):
+            c.fill(c.capsule(10, y, 20, y + 0.4, 0.45), wood["d"])
+        c.part(c.capsule(28, 15.4, 28, 28.6, 2.8), strap, (1.2, 0), (0.9, 0.6))
+        for y in (16, 28):
+            c.fill(c.ellipse(28, y, 0.9, 0.9), fixed("#ffe08a"))
+        return c
+
+    write_thing("clog", clog, [clog(Canvas(size, 0.2, middle, (0, 6)), 0)])
+
+    corn, butter, bag = ramp("#fff4d0"), ramp("#ffd970"), ramp("#f8f4f0")
+
+    def kernel(c, x, y, r=2.6):
+        c.part(c.ellipse(x - r * 0.6, y, r * 0.8, r * 0.8) | c.ellipse(x + r * 0.6, y - 0.4, r * 0.8, r * 0.8) | c.ellipse(x, y - r * 0.6, r * 0.8, r * 0.8), corn, (0.8, 0.8), None)
+        c.fill(c.ellipse(x, y, 0.8, 0.7), butter["b"])
+
+    def popcorn(c, _):
+        for x, y in ((15, 12), (21, 9.4), (27, 11), (18, 14), (25, 14.4)):
+            kernel(c, x, y, 3)
+        body = c.part(c.polygon((12, 14), (31, 14), (28.6, 34), (14.4, 34)), bag, (2, 1.4), (1.4, 1.4))
+        for x in (15.4, 21.4, 27.4):
+            c.fill(c.polygon((x - 1.4, 14), (x + 1.4, 14), (x * 0.86 + 4.2, 34), (x * 0.86 + 1.8, 34)), fixed("#e24a44"), body & c.polygon((13, 15), (30, 15), (27.8, 33), (15.2, 33)))
+        return c
+
+    spilled = Canvas(size)
+    for x, y in ((8, 30), (13, 34), (17, 28), (22, 35), (27, 30), (32, 34), (36, 29), (24, 26), (30, 25), (12, 25)):
+        kernel(spilled, x, y)
+    write_thing("popcorn", popcorn, [spilled])
+
+    pink, snout = ramp("#f2a6a4"), ramp("#e88488")
+
+    def pig(c, _):
+        for side in (-1, 1):
+            c.part(c.polygon((22 + side * 5, 12), (22 + side * 15, 7), (22 + side * 13, 18)), snout, (1, 1), None)
+        c.part(c.ellipse(22, 22, 13.4, 12, 2.2), pink, (2.4, 2.4), (1.8, 1.8))
+        c.part(c.ellipse(22, 26, 6.4, 4.6), snout, (1.2, 1.2), (1, 1))
+        for side in (-1, 1):
+            c.fill(c.ellipse(22 + side * 2.4, 26, 1.1, 1.7), snout["o"])
+            for turn in (-1, 1):
+                c.fill(c.capsule(22 + side * 6.4 - 1.8, 18.4 - turn * 1.8, 22 + side * 6.4 + 1.8, 18.4 + turn * 1.8, 0.6), EYE)
+        c.part(c.ellipse(27, 32.4, 2.0, 2.8), ramp("#f0606c"), None, None)
+        return c
+
+    write_thing("pighead", pig, [pig(Canvas(size, 0, middle), 0)])
+
+    paper = ramp("#fbfaff")
+
+    def roll(c, i):
+        c.part(c.polygon((22, 13), (38, 11 + i % 3), (41, 17), (36, 20), (22, 18)), paper, (0.8, 1.4), None)
+        c.part(c.ellipse(19, 22, 9.6, 9.6), paper, (2, 2), (1.6, 1.6))
+        for r in (6.6, 4.8):
+            c.fill(c.ellipse(19, 22, r, r) & ~c.ellipse(19, 22, r - 0.5, r - 0.5), paper["d"])
+        c.part(c.ellipse(19, 22, 3, 3), ramp("#b89468"), None, None)
+        return c
+
+    unrolled = Canvas(size)
+    unrolled.part(unrolled.polygon((8, 30), (18, 27), (28, 31), (40, 28), (41, 33), (29, 36), (18, 32), (8, 35)), paper, (0.8, 1.6), None)
+    unrolled.part(unrolled.ellipse(9, 28, 6.4, 6.4), paper, (1.6, 1.6), (1.2, 1.2))
+    unrolled.part(unrolled.ellipse(9, 28, 2.2, 2.2), ramp("#b89468"), None, None)
+    write_thing("paperroll", roll, [unrolled])
+
+    def radio(c, loud):
+        body = ramp("#4a5c74")
+        c.part(c.capsule(31, 13, 38, 3, 0.8), ramp("#c8ccd6"), None, None)
+        c.part(c.polygon((7, 13), (37, 13), (37, 32), (7, 32)), body, (2, 2), (1.6, 1.6))
+        c.part(c.ellipse(15.4, 22.4, 6.2, 6.2), ramp("#20242e"), None, None)
+        for r in (4.4, 2.4 + loud % 2):
+            c.fill(c.ellipse(15.4, 22.4, r, r) & ~c.ellipse(15.4, 22.4, r - 0.7, r - 0.7), fixed("#8a94a8"))
+        c.part(c.polygon((24, 16), (34, 16), (34, 21), (24, 21)), ramp("#ffe6a0"), None, None)
+        c.fill(c.capsule(29 + loud % 2, 17, 29 + loud % 2, 20, 0.4), fixed("#e24a44"))
+        for x in (26, 32):
+            c.part(c.ellipse(x, 26.6, 2.1, 2.1), ramp("#e8e4ec"), None, None)
+        return c
+
+    def playing(i):
+        c = Canvas(size, 0.1 if i else -0.06, middle, (0, 2))
+        radio(c, i)
+        for r in (4, 7):
+            c.fill((c.ellipse(5, 13, r + i, r + i) & ~c.ellipse(5, 13, r + i - 0.8, r + i - 0.8)) & (c.x < 5) & (c.y < 13), fixed("#ffe08a"))
+        return c
+
+    write_thing("radio", lambda c, i: radio(c, 0), [playing(0), playing(1)], 5)
+
+    feathers, comb, beak = ramp("#fdf6ee"), ramp("#e23c3c"), ramp("#f6a828")
+
+    def hen(c, i, step=0.0, wings=0.0):
+        for side in (-1, 1):
+            c.part(c.capsule(20 + side * 2.6, 29, 20 + side * 2.6 + side * step, 34.4, 0.9), beak, None, None)
+            c.part(c.capsule(20 + side * 2.6 + side * step, 34.6, 23.4 + side * 2.6 + side * step, 34.8, 0.8), beak, None, None)
+        c.part(c.polygon((12, 24), (4, 13), (9, 14), (10, 10), (17, 18)), feathers, (1.4, 1.4), None)
+        c.part(c.ellipse(20, 24, 10.4, 7.6, 2.1), feathers, (2, 2), (1.6, 1.6))
+        c.part(c.ellipse(28, 9.6, 1.9, 2.4) | c.ellipse(31, 9.2, 1.8, 2.4), comb, None, None)
+        c.part(c.capsule(27, 22, 29.4, 14, 4.8, 4.4), feathers, (1.4, 1.2), (1.2, 1.2))
+        c.part(c.polygon((32.6, 13), (38, 15), (32.6, 17)), beak, (0, 0.8), None)
+        c.part(c.ellipse(32, 19.4, 1.4, 2.2), comb, None, None)
+        c.fill(c.ellipse(30.6, 13.2, 1.9, 2.0), WHITE)
+        c.fill(c.ellipse(31, 13.3, 1.0, 1.2), EYE)
+        c.part(c.polygon((13, 22), (24, 22), (17, 28 - wings), (9, 25 - wings)), far(feathers), (1, 1), None)
+        return c
+
+    write_thing("hen", lambda c, i: hen(c, i, 3, 12 if i % 2 else 0), [hen(Canvas(size, turn, middle, (0, dy)), 0, step, wings) for step, dy, wings, turn in ((4, 0, 0, 0.08), (0, -2.4, 9, -0.05), (-4, 0, 0, 0.08), (0, -2.4, 9, -0.05))], 12)
+
+    gum, tooth = ramp("#ee7c8c"), ramp("#fffdf2")
+
+    def dentures(c, gap):
+        c.fill(c.ellipse(22, 24, 9, 5 + gap * 0.6), fixed("#6a1c2c"))
+        for side in (-1, 1):
+            y = 24 + side * (4.2 + gap)
+            c.part((c.ellipse(22, y, 12, 6)) & ((c.y - y) * side > -2), gum, (1.4, 1.4), (1.2, 1.2))
+            for k in range(6):
+                x = 13.6 + k * 3.35
+                c.part(c.ellipse(x, y - side * 2.4, 1.9, 2.7, 2.8), tooth, None, None)
+        return c
+
+    write_thing("dentures", lambda c, i: dentures(c, 2.6 if i % 2 else 0), [dentures(Canvas(size, 0, middle, (0, 2)), gap) for gap in (0, 3)], 9)
+
+    beer, foam = ramp("#f0b83c"), ramp("#fff8e4")
+
+    def cup(c, i):
+        c.part(c.polygon((13, 14), (31, 14), (28, 34), (16, 34)), beer, (2.4, 1.6), (1.8, 1.4))
+        c.part(c.ellipse(16, 13.4, 3.6, 3.2) | c.ellipse(22, 12, 4.4, 3.8) | c.ellipse(28, 13.4, 3.6, 3.2), foam, (1, 1), None)
+        for k in range(3):
+            c.part(c.ellipse(9 + k * 12 + i % 2 * 2, 5 + k % 2 * 3, 1.5, 1.8), beer, None, None)
+        return c
+
+    puddle = Canvas(size)
+    puddle.part(puddle.ellipse(21, 30, 18, 6.4) | puddle.ellipse(31, 34, 9, 4) | puddle.ellipse(10, 33.4, 7, 3.6), beer, (0, 1.6), (2, 1))
+    puddle.fill(puddle.ellipse(15, 28.4, 5, 1.2) | puddle.ellipse(28, 32, 3, 0.9), beer["l"])
+    fallen = puddle.polygon((27, 20), (38, 23), (36, 31), (26, 30))
+    puddle.part(fallen, ramp("#f4f0f6"), (1.4, 1.4), (1, 1))
+    write_thing("cup", cup, [puddle])
+
+
+def icon():
+    """The sock ball, close enough to see the darning: 256 pixels for the window, and an .ico."""
+    global ZOOM
+    before, ZOOM = ZOOM, 32
+    c = Canvas((32, 32), -0.12, (16, 16), line=0.8)
+    knit, red, blue = ramp("#ece4f0"), fixed("#d8404a"), ramp("#5a90d8")
+    c.part(c.ellipse(26.2, 7.4, 4.2, 3.4) | c.capsule(22, 11, 26, 7.6, 2.6), knit, (1.2, 1.2), (0.9, 0.9))
+    for at in (24.4, 26.9):
+        c.fill(c.capsule(at - 1.4, 4.6, at + 1.4, 10.0, 0.42), red, c.ellipse(26.2, 7.4, 3.4, 2.6))
+    area = c.part(c.ellipse(15.4, 17, 13.2, 12.6, 2.1), knit, (2.4, 2.4), (1.5, 1.5))
+    clip = area & c.ellipse(15.4, 17, 12.4, 11.8, 2.1)
+    for at in (-9.0, -3.2, 2.6, 8.4):
+        c.fill(c.ellipse(15.4 + at, 17, 3.0, 13.4) & ~c.ellipse(15.4 + at - 2.5, 17, 3.0, 13.4), red, clip)
+    c.part(c.polygon((6.6, 18.4), (13.4, 17.4), (14.6, 24), (7.8, 25)), blue, (0.9, 0.9), (0.7, 0.7))
+    for x1, y1, x2, y2 in ((6.0, 20, 7.8, 19.8), (6.6, 23, 8.4, 22.8), (13.0, 19.2, 14.8, 19), (13.6, 22.4, 15.4, 22.2), (9.0, 17.2, 9.2, 19), (11.6, 23.4, 11.8, 25.2)):
+        c.fill(c.capsule(x1, y1, x2, y2, 0.34), fixed("#2c2636"))
+    pixels = np.dstack([np.rint(c.color[..., :3]), c.alpha * 255.0]).astype(np.uint8)
+    picture = Image.fromarray(pixels, "RGBA").resize((256, 256), Image.LANCZOS)
+    ZOOM = before
+    picture.save(ROOT / "src/VarzeaSoccer/Icon.bmp")
+    picture.save(ROOT / "src/VarzeaSoccer/Icon.ico", sizes=[(n, n) for n in (16, 32, 48, 64, 128, 256)])
+
+
+# ---------------------------------------------------------------------------------------------
 # The neighborhood.
 
 def scenery():
@@ -746,6 +921,9 @@ if __name__ == "__main__":
     seller()
     fans()
     things()
+    thrown()
     scenery()
     digits()
+    if len(sys.argv) == 1:
+        icon()
     print(f"{len(SHEETS)} sprites written to {OUTPUT}")

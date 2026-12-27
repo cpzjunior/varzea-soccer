@@ -6,9 +6,10 @@ using NVector2 = System.Numerics.Vector2;
 namespace VarzeaSoccer.Input;
 
 /// <summary>
-/// Reads the match controls: arrows to run, S to pass, D to shoot, A to cross and Space to
-/// sprint. Without the ball, S changes player, D marks and A slides. Keyboard and gamepad work at the same time, so there is nothing
-/// to configure: whoever moves, plays.
+/// Reads the match controls: arrows to run, S to pass, D to shoot and A to cross.
+/// Without the ball, S changes player, D marks and A slides. Z cuts to one side and X lets a pass
+/// go through. Keyboard and gamepad work at the same time, so there is nothing to configure:
+/// whoever moves, plays.
 /// </summary>
 public static class PlayerControls
 {
@@ -18,10 +19,11 @@ public static class PlayerControls
     /// <param name="input">Shared input snapshot.</param>
     public static HumanInput Read(InputState input) => new(
         Movement(input),
-        Sprint: input.IsDown(Keys.Space) || input.IsDown(Keys.LeftShift) || input.IsDown(Keys.RightShift) || input.IsDown(Buttons.RightTrigger) || input.IsDown(Buttons.RightShoulder),
         PassPressed: input.Pressed(Keys.S) || input.Pressed(Buttons.A),
         ShootHeld: input.IsDown(Keys.D) || input.IsDown(Buttons.B),
-        CrossPressed: input.Pressed(Keys.A) || input.Pressed(Buttons.X));
+        CrossPressed: input.Pressed(Keys.A) || input.Pressed(Buttons.X),
+        CutPressed: input.Pressed(Keys.Z) || input.Pressed(Buttons.Y),
+        DummyPressed: input.Pressed(Keys.X) || input.Pressed(Buttons.LeftShoulder));
 
     /// <summary>Direction from the arrows, D-pad or left stick.</summary>
     private static NVector2 Movement(InputState input)

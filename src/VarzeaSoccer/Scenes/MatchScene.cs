@@ -121,6 +121,8 @@ public sealed class MatchScene : Scene
         Listen<BallSaved>(OnSaved);
         Listen<PlayerFell>(OnFell);
         Listen<TackleMissed>(OnTackleMissed);
+        Listen<BallCut>(OnCut);
+        Listen<DummyPlayed>(OnDummy);
         Listen<GoalScored>(OnGoal);
         Listen<HalfTimeReached>(_ => OnHalfTime());
         Listen<MatchFinished>(OnFinished);
@@ -128,6 +130,8 @@ public sealed class MatchScene : Scene
         Listen<WatermelonExploded>(OnWatermelonExploded);
         Listen<GagWarned>(OnGagWarned);
         Listen<GagStarted>(OnGagStarted);
+        Listen<ThingThrown>(OnThrown);
+        Listen<ThingLanded>(OnLanded);
     }
 
     /// <inheritdoc />
@@ -332,7 +336,7 @@ public sealed class MatchScene : Scene
         renderer.DrawTextCentered(renderer.UiFont, tag, new Vector2(x + 55f, y + 22f), KitPaint.TextOver(kit), 1.05f);
     }
 
-    /// <summary>The narrator's line, at the bottom.</summary>
+    /// <summary>The narrator's line, under the score: the eyes already go there.</summary>
     private void DrawNarrator(Renderer renderer)
     {
         var opacity = _narrator.Opacity;
@@ -345,8 +349,8 @@ public sealed class MatchScene : Scene
         // Long lines shrink a little instead of leaving the box.
         var scale = MathF.Min(0.78f, 1180f / MathF.Max(1f, renderer.MeasureWidth(renderer.UiFont, line)));
         var width = renderer.MeasureWidth(renderer.UiFont, line, scale) + 40f;
-        renderer.FillRect(640f - width / 2f, 680f, width, 34f, new Color(16, 18, 24) * (0.9f * opacity));
-        renderer.DrawTextCentered(renderer.UiFont, line, new Vector2(640f, 697f), Color.White * opacity, scale);
+        renderer.FillRect(640f - width / 2f, 64f, width, 34f, new Color(16, 18, 24) * (0.9f * opacity));
+        renderer.DrawTextCentered(renderer.UiFont, line, new Vector2(640f, 81f), Color.White * opacity, scale);
     }
 
     /// <summary>Large text in the middle: goal, half time, and the controls before the first kickoff.</summary>
@@ -473,6 +477,9 @@ public sealed class MatchScene : Scene
             case FallCause.Air:
                 _narrator.Say(Topic.HeaderMiss, 1, NameOf(e.Player.Side));
                 break;
+            case FallCause.OwnBall:
+                _narrator.Say(Topic.Trip, 1, NameOf(e.Player.Side));
+                break;
             case FallCause.Tackle:
                 _narrator.Say(Topic.Tackle, 0, NameOf(e.Player.Side));
                 break;
@@ -510,6 +517,23 @@ public sealed class MatchScene : Scene
     {
         _effects.Dust(_view.ToScreen(e.Player.Position), 6);
         _narrator.Say(Topic.Miss, 0, NameOf(e.Player.Side));
+    }
+
+    private void OnCut(BallCut e)
+    {
+        Play(SoundCue.Pass, e.Player.Position.X, 0.5f);
+        _effects.Dust(_view.ToScreen(e.Player.Position), 5);
+        if (e.Fooled > 0)
+        {
+            Cheer(e.Player.Side, 0.3f);
+            _narrator.Say(Topic.Cut, 0, NameOf(e.Player.Side));
+        }
+    }
+
+    private void OnDummy(DummyPlayed e)
+    {
+        Cheer(e.Player.Side, e.Next is null ? 0f : 0.4f);
+        _narrator.Say(Topic.Dummy, 1, NameOf(e.Player.Side));
     }
 
     private void OnGoal(GoalScored e)
@@ -578,6 +602,35 @@ public sealed class MatchScene : Scene
         if (e.Gag == GagKind.Stampede)
         {
             _effects.Shake(4f);
+        }
+    }
+
+    private void OnThrown(ThingThrown e)
+    {
+        Play(SoundCue.Whoosh, e.Landing.X);
+
+        // Topics and things share their names.
+        _narrator.Say(Enum.Parse<Topic>(e.Kind.ToString()), 1);
+    }
+
+    private void OnLanded(ThingLanded e)
+    {
+        var position = _view.ToScreen(e.Position);
+        var (cue, pitch) = e.Kind switch
+        {
+            FlyingKind.Clog => (SoundCue.Save, 0.9f),
+            FlyingKind.Radio => (SoundCue.Phone, -0.5f),
+            FlyingKind.Hen => (SoundCue.Bark, 0.95f),
+            FlyingKind.Dentures => (SoundCue.Bounce, 0.9f),
+            FlyingKind.Popcorn => (SoundCue.Pop, 0.5f),
+            FlyingKind.PaperRoll => (SoundCue.Bounce, -0.3f),
+            _ => (SoundCue.Splat, 0.2f),
+        };
+        Play(cue, e.Position.X, pitch);
+        _effects.Land(e.Kind, position);
+        if (e.Kind == FlyingKind.Clog)
+        {
+            _effects.AddText(position, Text.Get("match.knock"), new Color(255, 214, 140), 0.8f);
         }
     }
 
