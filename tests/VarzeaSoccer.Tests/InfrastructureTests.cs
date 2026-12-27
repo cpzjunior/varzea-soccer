@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using VarzeaSoccer.Audio;
+using VarzeaSoccer.Core;
+using VarzeaSoccer.Core.Career;
+using VarzeaSoccer.Core.Championships;
 using VarzeaSoccer.Core.Chaos;
 using VarzeaSoccer.Core.Events;
 using VarzeaSoccer.Core.Teams;
@@ -91,6 +94,15 @@ public class LocalizationTests
         keys.AddRange(TeamCatalog.All.SelectMany(t => Enumerable.Range(0, Narrator.TauntsPerTeam).Select(i => $"taunt.{t.Tag}.{i}")));
         keys.AddRange(TeamCatalog.All.SelectMany(t => new[] { $"team.{t.Tag}.about", $"country.{t.Country}" }));
 
+        keys.AddRange(Enum.GetValues<ChampionshipId>().Select(id => $"champ.{id}.about"));
+        keys.AddRange(Enum.GetValues<ChampionshipView>().Select(view => $"champ.view.{view}"));
+        keys.AddRange(Enum.GetValues<Stage>().Select(stage => $"champ.stage.{stage}"));
+        keys.AddRange(Enum.GetValues<Stage>().Where(stage => stage != Stage.Group).Select(stage => $"champ.short.{stage}"));
+        keys.AddRange(new[] { "won", "lost" }.SelectMany(end => Enumerable.Range(0, ChampionshipScene.EndingLines).Select(i => $"champ.{end}.{i}")));
+        keys.AddRange(Enum.GetValues<CareerRank>().Select(rank => $"rank.{rank}"));
+        keys.AddRange(CareerPath.Championships.Select(id => id.ToString()).Append("End").SelectMany(id => new[] { $"chapter.{id}.title", $"chapter.{id}.text" }));
+        keys.AddRange(Enum.GetValues<PenaltyOutcome>().Select(outcome => $"shootout.{outcome}"));
+
         var table = Table(LanguageCatalog.English.Code);
         var missing = keys.Where(key => !table.ContainsKey(key)).ToArray();
 
@@ -126,7 +138,7 @@ public class LocalizationTests
                 {
                     Assert.NotEmpty(string.Format(text, "Team"));
                 }
-                else if (key.StartsWith("headline.", StringComparison.Ordinal))
+                else if (key.StartsWith("headline.", StringComparison.Ordinal) || key.StartsWith("champ.", StringComparison.Ordinal))
                 {
                     Assert.NotEmpty(string.Format(text, "Mine", "Rival"));
                 }

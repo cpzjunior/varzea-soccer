@@ -18,12 +18,16 @@ public sealed class GameServices
 {
     private readonly VarzeaGame _game;
     private readonly JsonFileStore<GameSettings> _settingsStore;
+    private readonly JsonFileStore<ChampionshipSave> _championshipStore;
+    private readonly JsonFileStore<CareerSave> _careerStore;
 
     /// <summary>Wires the services together.</summary>
     /// <param name="game">The MonoGame game (window, fullscreen, exit).</param>
     /// <param name="platform">What this system can do.</param>
     /// <param name="settings">Loaded settings.</param>
     /// <param name="settingsStore">Persists the settings.</param>
+    /// <param name="championshipStore">Persists the championship in progress.</param>
+    /// <param name="careerStore">Persists the career.</param>
     /// <param name="localizer">Translations.</param>
     /// <param name="audio">Sound effects.</param>
     /// <param name="music">Menu music.</param>
@@ -35,6 +39,8 @@ public sealed class GameServices
         IGamePlatform platform,
         GameSettings settings,
         JsonFileStore<GameSettings> settingsStore,
+        JsonFileStore<ChampionshipSave> championshipStore,
+        JsonFileStore<CareerSave> careerStore,
         Localizer localizer,
         AudioService audio,
         MusicService music,
@@ -45,6 +51,10 @@ public sealed class GameServices
         _game = game;
         Platform = platform;
         _settingsStore = settingsStore;
+        _championshipStore = championshipStore;
+        Championship = championshipStore.Load();
+        _careerStore = careerStore;
+        Career = careerStore.Load();
         Settings = settings;
         Localizer = localizer;
         Audio = audio;
@@ -60,6 +70,12 @@ public sealed class GameServices
 
     /// <summary>Player preferences.</summary>
     public GameSettings Settings { get; }
+
+    /// <summary>The championship in progress and the choices of its menu.</summary>
+    public ChampionshipSave Championship { get; }
+
+    /// <summary>The career.</summary>
+    public CareerSave Career { get; }
 
     /// <summary>Translations.</summary>
     public Localizer Localizer { get; }
@@ -143,6 +159,12 @@ public sealed class GameServices
 
     /// <summary>Saves the current settings (used after editing the quick match options).</summary>
     public void SaveSettings() => _settingsStore.Save(Settings);
+
+    /// <summary>Saves the championship in progress.</summary>
+    public void SaveChampionship() => _championshipStore.Save(Championship);
+
+    /// <summary>Saves the career.</summary>
+    public void SaveCareer() => _careerStore.Save(Career);
 
     /// <summary>Shows or hides the mouse cursor.</summary>
     /// <param name="visible">True to show it.</param>

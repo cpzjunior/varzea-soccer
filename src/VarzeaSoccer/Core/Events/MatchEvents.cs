@@ -108,10 +108,14 @@ public sealed record GoalScored(Side Side, bool IsOwnGoal, BallKind Ball);
 /// <summary>The first half ended.</summary>
 public sealed record HalfTimeReached;
 
+/// <summary>Level after two halves: the next goal wins.</summary>
+public sealed record GoldenGoalStarted;
+
 /// <summary>The match ended.</summary>
 /// <param name="Left">Goals of the left team.</param>
 /// <param name="Right">Goals of the right team.</param>
-public sealed record MatchFinished(int Left, int Right);
+/// <param name="IsGolden">True if a golden goal decided it.</param>
+public sealed record MatchFinished(int Left, int Right, bool IsGolden = false);
 
 /// <summary>Ball on one side of a cow, player on the other, and together again.</summary>
 /// <param name="Player">The artist.</param>

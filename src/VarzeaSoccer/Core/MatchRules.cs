@@ -7,10 +7,14 @@ namespace VarzeaSoccer.Core;
 /// <param name="HalfSeconds">Length of each half.</param>
 /// <param name="Chaos">How often something absurd happens.</param>
 /// <param name="Pitch">The ground.</param>
-public sealed record MatchRules(int PlayersPerSide, float HalfSeconds, ChaosLevel Chaos, Pitch Pitch)
+/// <param name="NeedsWinner">True if a draw leads to extra time with a golden goal.</param>
+public sealed record MatchRules(int PlayersPerSide, float HalfSeconds, ChaosLevel Chaos, Pitch Pitch, bool NeedsWinner = false)
 {
     /// <summary>Smallest team: a goalkeeper and two others.</summary>
     public const int MinPlayers = 3;
+
+    /// <summary>Longest wait for a golden goal; after it, the match ends level.</summary>
+    public const float GoldenGoalSeconds = 60f;
 
     /// <summary>Largest team.</summary>
     public const int MaxPlayers = 7;

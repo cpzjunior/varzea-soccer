@@ -63,7 +63,7 @@ public sealed class ChaosDirector
     /// <summary>Two of three fans have talent.</summary>
     private const double GiftedChance = 2.0 / 3.0;
 
-    private const float CatSpeed = 340f;
+    private const float CatSpeed = 270f;
 
     private const float BeeSpeed = 205f;
     private const float StungSeconds = 6f;
@@ -92,6 +92,7 @@ public sealed class ChaosDirector
     private float _substituteLeft;
     private bool _bootIsLoose;
     private bool _hasInvaded;
+    private float _catMoment = float.PositiveInfinity;
     private GagKind? _announced;
     private GagKind? _lastBig;
 
@@ -107,6 +108,12 @@ public sealed class ChaosDirector
         _plan = ChaosPlan.Of(match.Rules.Chaos);
         _nextQuietLimit = NextQuietLimit();
         _nextThrow = NextThrow();
+
+        // A match without the cat is a match without the cat. Quiet afternoons may live with that.
+        if (_plan.SmallGagSeconds is > 0f and <= 15f)
+        {
+            _catMoment = match.Rules.HalfSeconds * 2f * (0.25f + 0.5f * (float)random.NextDouble());
+        }
 
         // Big gags are spread over the match, one per slice, at a random moment of the slice.
         var slice = match.Rules.HalfSeconds * 2f / Math.Max(1, _plan.BigGags);
@@ -173,6 +180,10 @@ public sealed class ChaosDirector
         {
             _bigMoments.RemoveAt(0);
             Announce(PickBig());
+        }
+        else if (_playedSeconds >= _catMoment && CanReleaseCat())
+        {
+            Start(GagKind.Cat);
         }
         else if (_plan.SmallGagSeconds > 0f && _quietSeconds >= _nextQuietLimit)
         {
@@ -457,11 +468,14 @@ public sealed class ChaosDirector
             .Where(gag => gag != GagKind.Laser || Laser is null)
             .Where(gag => gag != GagKind.Drone || Drone is null)
             .Where(gag => gag != GagKind.Shortcut || Walker is null)
-            .Where(gag => gag != GagKind.Cat || (Cat is null && !_match.CowList.Any(cow => cow.IsRunning) && !_flying.Any(thing => thing.Kind == FlyingKind.Hen)))
+            .Where(gag => gag != GagKind.Cat || CanReleaseCat())
             .Where(gag => gag != GagKind.FlyingBoot || !_bootIsLoose)
             .ToArray();
         return options.Length > 0 ? options[_random.Next(options.Length)] : GagKind.Slipper;
     }
+
+    /// <summary>Not together with the herd or a hen: there is a limit of animals per square meter.</summary>
+    private bool CanReleaseCat() => Cat is null && !_match.CowList.Any(cow => cow.IsRunning) && !_flying.Any(thing => thing.Kind == FlyingKind.Hen);
 
     /// <summary>A big gag different from the previous one.</summary>
     private GagKind PickBig()
@@ -732,6 +746,7 @@ public sealed class ChaosDirector
     /// <summary>The cat crosses near the ball, where people are. Sometimes the dog explains why.</summary>
     private Vector2 ReleaseCat()
     {
+        _catMoment = float.PositiveInfinity;
         var pitch = _match.Rules.Pitch;
         var fromTop = _random.Next(2) == 0;
         var middle = Math.Clamp(_match.Ball.Position.X, pitch.Width * 0.22f, pitch.Width * 0.78f);

@@ -1,3 +1,5 @@
+using System;
+
 namespace VarzeaSoccer.Core.Ai;
 
 /// <summary>How well the computer plays. The limits of the body are the same for everybody.</summary>
@@ -35,4 +37,26 @@ public sealed record CpuProfile(
 
     /// <summary>Almost turned professional, and mentions it often.</summary>
     public static CpuProfile Legend { get; } = new(0.11f, 40f, 0.5f, 0.8f, 0.85f, 2, 60f, 0.98f, 0.85f, 46f, 0.8f, 0.9f);
+
+    /// <summary>A level between the three above, for a rival that improves little by little.</summary>
+    /// <param name="level">0 is <see cref="Rookie"/>, 1 is <see cref="Regular"/> and 2 is <see cref="Legend"/>.</param>
+    public static CpuProfile At(float level)
+    {
+        var (low, high) = level < 1f ? (Rookie, Regular) : (Regular, Legend);
+        var amount = Math.Clamp(level < 1f ? level : level - 1f, 0f, 1f);
+        float Between(float from, float to) => from + (to - from) * amount;
+        return new CpuProfile(
+            Between(low.ThinkSeconds, high.ThinkSeconds),
+            Between(low.AimError, high.AimError),
+            Between(low.PassChance, high.PassChance),
+            Between(low.TackleChance, high.TackleChance),
+            Between(low.HeaderChance, high.HeaderChance),
+            amount >= 0.5f ? high.Chasers : low.Chasers,
+            Between(low.CoverDistance, high.CoverDistance),
+            Between(low.Pace, high.Pace),
+            Between(low.KeeperPace, high.KeeperPace),
+            Between(low.KeeperError, high.KeeperError),
+            Between(low.CutChance, high.CutChance),
+            Between(low.DodgeChance, high.DodgeChance));
+    }
 }

@@ -131,6 +131,7 @@ public sealed class MatchScene : Scene
         Listen<DummyPlayed>(OnDummy);
         Listen<GoalScored>(OnGoal);
         Listen<HalfTimeReached>(_ => OnHalfTime());
+        Listen<GoldenGoalStarted>(_ => OnGoldenGoal());
         Listen<MatchFinished>(OnFinished);
         Listen<CowDribbled>(OnCowDribbled);
         Listen<WatermelonExploded>(OnWatermelonExploded);
@@ -436,7 +437,7 @@ public sealed class MatchScene : Scene
         var left = (int)MathF.Ceiling(_match.SecondsLeft);
         var isEnding = left <= 10 && _match.Phase == MatchPhase.Playing;
         renderer.DrawTextCentered(renderer.UiFont, $"{left / 60}:{left % 60:00}", new Vector2(640f, top + 18f), isEnding ? new Color(255, 110, 90) : new Color(255, 214, 90), 0.95f);
-        renderer.DrawTextCentered(renderer.UiFont, Text.Format("match.half", _match.Half), new Vector2(640f, top + 40f), new Color(170, 176, 190), 0.5f);
+        renderer.DrawTextCentered(renderer.UiFont, _match.Half == 3 ? Text.Get("match.golden") : Text.Format("match.half", _match.Half), new Vector2(640f, top + 40f), new Color(170, 176, 190), 0.5f);
     }
 
     /// <summary>A tag over the color of the kit.</summary>
@@ -675,6 +676,13 @@ public sealed class MatchScene : Scene
         Services.Audio.Play(SoundCue.Whistle, -0.2f);
         ShowBanner("match.halfTime");
         _narrator.Say(Topic.HalfTime, 2);
+    }
+
+    private void OnGoldenGoal()
+    {
+        Services.Audio.Play(SoundCue.Whistle, -0.2f);
+        ShowBanner("match.goldenGoal");
+        _narrator.Say(Topic.GoldenGoal, 2);
     }
 
     private void OnFinished(MatchFinished e)

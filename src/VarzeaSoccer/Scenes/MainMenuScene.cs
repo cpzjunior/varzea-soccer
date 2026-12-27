@@ -4,7 +4,7 @@ using VarzeaSoccer.UI;
 
 namespace VarzeaSoccer.Scenes;
 
-/// <summary>Title screen: quick match, options and quit. The career arrives after the prototype.</summary>
+/// <summary>Title screen: quick match, career, championships, options and quit.</summary>
 public sealed class MainMenuScene : Scene
 {
     private readonly Menu _menu;
@@ -17,8 +17,10 @@ public sealed class MainMenuScene : Scene
         : base(services)
     {
         // The "back" of a phone asks to quit too; elsewhere it does nothing here.
-        _menu = new Menu { Top = 360f, OnBack = services.Platform.AsksBeforeQuitting ? Quit : null }
+        _menu = new Menu { Top = 320f, OnBack = services.Platform.AsksBeforeQuitting ? Quit : null }
             .Add(new ButtonItem(() => Text.Get("menu.quickMatch"), () => Services.Scenes.Switch(new QuickMatchScene(Services, this))))
+            .Add(new ButtonItem(() => Text.Get("menu.career"), () => Services.Scenes.Switch(CareerScene.Open(Services))))
+            .Add(new ButtonItem(() => Text.Get(Services.Championship.Run is { } run && !run.IsOver() ? "menu.continueChampionship" : "menu.championships"), () => Services.Scenes.Switch(ChampionshipScene.Open(Services))))
             .Add(new ButtonItem(() => Text.Get("menu.options"), () => Services.Scenes.Switch(new OptionsScene(Services, this))));
 
         if (services.Platform.CanQuit)

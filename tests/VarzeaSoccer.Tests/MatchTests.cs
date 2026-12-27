@@ -87,6 +87,15 @@ internal sealed class Lab
 
 public class MatchTests
 {
+    /// <summary>Two halves of two seconds.</summary>
+    private static MatchRules Short(bool needsWinner) => MatchRules.Default with
+    {
+        Chaos = ChaosLevel.Serious,
+        Pitch = Pitch.Dirt with { Cows = 0 },
+        HalfSeconds = 2f,
+        NeedsWinner = needsWinner,
+    };
+
     [Fact]
     public void The_whistle_gives_the_ball_to_the_team_that_kicks_off()
     {
@@ -124,6 +133,51 @@ public class MatchTests
 
         Assert.Equal(new GoalScored(Side.Left, IsOwnGoal: false, BallKind.Football), Assert.Single(lab.Goals));
         Assert.Equal(1, lab.Match.LeftGoals);
+    }
+
+    [Fact]
+    public void A_match_that_needs_a_winner_goes_on_until_the_next_goal()
+    {
+        var lab = new Lab(Short(needsWinner: true));
+        var ends = new List<MatchFinished>();
+        var warnings = 0;
+        lab.Bus.Subscribe<MatchFinished>(ends.Add);
+        lab.Bus.Subscribe<GoldenGoalStarted>(_ => warnings++);
+        lab.Run(30f, () => lab.Match is { Half: 3, Phase: MatchPhase.Playing });
+
+        Assert.Equal(1, warnings);
+        Assert.Empty(ends);
+        lab.Give(lab.Match.Team(Side.Left)[^1], new Vector2(lab.Match.Rules.Pitch.Width - 60f, 30f));
+        lab.Match.Ball.Position = new Vector2(lab.Match.Rules.Pitch.Width - 30f, lab.Match.Rules.Pitch.Height / 2f);
+        lab.Match.Team(Side.Right)[0].Position = new Vector2(600f, 30f);
+        var player = lab.Match.Team(Side.Left)[^1];
+        player.Position = new Vector2(lab.Match.Rules.Pitch.Width - 60f, lab.Match.Rules.Pitch.Height / 2f);
+        lab.Commands[player] = new PlayerCommand(Vector2.UnitX);
+        lab.Run(8f, () => ends.Count > 0);
+
+        Assert.Equal(new MatchFinished(1, 0, IsGolden: true), Assert.Single(ends));
+    }
+
+    [Fact]
+    public void Without_a_golden_goal_the_match_ends_level()
+    {
+        var lab = new Lab(Short(needsWinner: true));
+        var ends = new List<MatchFinished>();
+        lab.Bus.Subscribe<MatchFinished>(ends.Add);
+        lab.Run(MatchRules.GoldenGoalSeconds + 40f, () => ends.Count > 0);
+
+        Assert.Equal(new MatchFinished(0, 0), Assert.Single(ends));
+        Assert.Equal(3, lab.Match.Half);
+    }
+
+    [Fact]
+    public void A_normal_match_may_end_level_after_two_halves()
+    {
+        var lab = new Lab(Short(needsWinner: false));
+        lab.Run(30f, () => lab.Match.Phase == MatchPhase.Finished);
+
+        Assert.Equal(MatchPhase.Finished, lab.Match.Phase);
+        Assert.Equal(2, lab.Match.Half);
     }
 
     [Fact]
@@ -770,6 +824,15 @@ public class ChaosTests
             Assert.True(lab.Match.Chaos.LongestQuiet <= ChaosPlan.Of(level).SmallGagSeconds + ChaosDirector.WarningSeconds + 0.1f);
             Assert.InRange(bigCount, 0, big);
             Assert.True(bigCount >= big - 1);
+        }
+    }
+
+    [Fact]
+    public void In_every_raiz_match_there_is_a_cat()
+    {
+        for (var seed = 0; seed < 12; seed++)
+        {
+            Assert.Contains(PlayFull(ChaosLevel.Raiz, seed).Gags, gag => gag.Gag == GagKind.Cat);
         }
     }
 

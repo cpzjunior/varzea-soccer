@@ -18,6 +18,16 @@ public class TeamCatalogTests
     }
 
     [Fact]
+    public void There_are_65_teams_and_the_ones_of_a_country_are_together()
+    {
+        Assert.Equal(80, TeamCatalog.All.Count);
+        Assert.Equal(24, TeamCatalog.Countries.Count);
+        Assert.Equal(20, TeamCatalog.Of("BR").Count());
+        Assert.Equal(20, TeamCatalog.Of("AR").Count());
+        Assert.Equal(TeamCatalog.All, TeamCatalog.Countries.SelectMany(TeamCatalog.Of));
+    }
+
+    [Fact]
     public void In_every_match_the_kits_can_be_told_apart()
     {
         foreach (var home in TeamCatalog.All)

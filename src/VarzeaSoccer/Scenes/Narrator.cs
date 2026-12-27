@@ -59,6 +59,9 @@ public enum Topic
     /// <summary>Half time.</summary>
     HalfTime,
 
+    /// <summary>The next goal decides.</summary>
+    GoldenGoal,
+
     /// <summary>A boot flies off.</summary>
     FlyingBoot,
 
@@ -246,7 +249,7 @@ public sealed class Narrator
         Topic.Face => 10,
         Topic.StampedeWarning or Topic.Stampede or Topic.PoppedBallWarning or Topic.PoppedBall or Topic.Watermelon
             or Topic.AmbulanceWarning or Topic.Ambulance or Topic.BeesWarning or Topic.Bees or Topic.InvaderSave => 6,
-        Topic.Cut or Topic.Trip or Topic.Dummy or Topic.DroneDown or Topic.InvaderMiss => 4,
+        Topic.Cut or Topic.Trip or Topic.Dummy or Topic.DroneDown or Topic.InvaderMiss or Topic.GoldenGoal => 4,
         >= Topic.Clog and <= Topic.Cup => 4,
         _ => 8,
     };

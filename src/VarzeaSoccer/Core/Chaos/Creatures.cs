@@ -124,7 +124,7 @@ public sealed class Ambulance
 public sealed class Cat
 {
     /// <summary>It meows from behind the fence this long before it appears.</summary>
-    public const float WarningSeconds = 0.5f;
+    public const float WarningSeconds = 0.9f;
 
     /// <summary>Center on the ground plane.</summary>
     public Vector2 Position { get; internal set; }

@@ -13,15 +13,17 @@ public sealed class ResultScene : Scene
     /// <summary>Headlines per outcome: <c>headline.won.0</c> to <c>headline.won.3</c>.</summary>
     public const int HeadlinesPerOutcome = 4;
 
-    /// <summary>Whoever was still sprinting with Space must not press "Rematch" by accident.</summary>
+    /// <summary>Whoever was still pressing buttons must not press "Rematch" by accident.</summary>
     private const float DeafSeconds = 0.6f;
 
     private readonly MatchFinished _result;
     private readonly Team _mine;
     private readonly Team _rival;
     private readonly string _outcome;
+    private readonly string? _detail;
     private readonly int _headline;
     private readonly Menu _menu;
+    private readonly string[] _notes;
     private float _seconds;
 
     /// <summary>Creates the result screen.</summary>
@@ -29,16 +31,29 @@ public sealed class ResultScene : Scene
     /// <param name="result">Final score.</param>
     /// <param name="mine">The player's team.</param>
     /// <param name="rival">The other team.</param>
-    public ResultScene(GameServices services, MatchFinished result, Team mine, Team rival)
+    /// <param name="next">Builds the next screen in a championship; null after a quick match.</param>
+    /// <param name="shootout">Penalties of both teams, if there were any.</param>
+    /// <param name="notes">Lines under the newspaper, such as the reputation earned.</param>
+    public ResultScene(GameServices services, MatchFinished result, Team mine, Team rival, Func<IScene>? next = null, (int Mine, int Rival)? shootout = null, string[]? notes = null)
         : base(services)
     {
         _result = result;
         _mine = mine;
         _rival = rival;
-        _outcome = result.Left > result.Right ? "won" : result.Left < result.Right ? "lost" : "draw";
+        _notes = notes ?? Array.Empty<string>();
+        var difference = result.Left != result.Right ? result.Left - result.Right : (shootout?.Mine ?? 0) - (shootout?.Rival ?? 0);
+        _outcome = difference > 0 ? "won" : difference < 0 ? "lost" : "draw";
+        _detail = shootout is { } kicks ? Text.Format("result.penalties", kicks.Mine, kicks.Rival) : result.IsGolden ? Text.Get("result.golden") : null;
 
         // Chosen once: a random choice inside Draw would change in every frame.
         _headline = Random.Shared.Next(HeadlinesPerOutcome);
+
+        if (next is not null)
+        {
+            void Continue() => Services.Scenes.Switch(next());
+            _menu = new Menu { Top = 540f, OnBack = Continue }.Add(new ButtonItem(() => Text.Get("champ.continue"), Continue));
+            return;
+        }
 
         var menu = new MainMenuScene(services);
         _menu = new Menu { Top = 500f, OnBack = () => Services.Scenes.Switch(menu) }
@@ -64,6 +79,10 @@ public sealed class ResultScene : Scene
         Services.Backdrop.Draw(renderer);
         renderer.DrawText(renderer.TitleFont, Text.Get($"result.{_outcome}"), new Vector2(640f, 40f), renderer.Theme.Accent, TextAlign.Center);
         renderer.DrawTextCentered(renderer.UiFont, $"{_mine.Tag}  {_result.Left} x {_result.Right}  {_rival.Tag}", new Vector2(640f, 160f), renderer.Theme.Text, 1.7f);
+        if (_detail is not null)
+        {
+            renderer.DrawTextCentered(renderer.UiFont, _detail, new Vector2(640f, 198f), renderer.Theme.Accent, 0.72f);
+        }
 
         // The newspaper is paper in every theme.
         var ink = new Color(36, 32, 30);
@@ -74,6 +93,11 @@ public sealed class ResultScene : Scene
 
         var names = new object[] { _mine.Name, _rival.Name };
         renderer.DrawWrapped(renderer.UiFont, Text.Format($"headline.{_outcome}.{_headline}", names), 634f, 282f, 820f, ink, 1.0f);
+        for (var i = 0; i < _notes.Length; i++)
+        {
+            renderer.DrawText(renderer.UiFont, _notes[i], new Vector2(640f, 466f + i * 32f), i == 0 ? renderer.Theme.Text : renderer.Theme.Accent, TextAlign.Center, 0.72f);
+        }
+
         _menu.Draw(renderer);
     }
 }

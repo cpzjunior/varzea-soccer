@@ -204,7 +204,7 @@ public sealed class Match : IMatchView
     /// <summary>Gags, and the creatures they bring.</summary>
     public ChaosDirector Chaos { get; }
 
-    /// <summary>Current half: 1 or 2.</summary>
+    /// <summary>Current half: 1 or 2, or 3 for the golden goal.</summary>
     public int Half { get; private set; } = 1;
 
     /// <summary>Seconds left in the half.</summary>
@@ -254,13 +254,16 @@ public sealed class Match : IMatchView
             case MatchPhase.Kickoff when _phaseSeconds <= 0f:
                 StartPlay();
                 break;
+            case MatchPhase.Celebration when _phaseSeconds <= 0f && Half == 3:
+                Finish();
+                break;
             case MatchPhase.Celebration when _phaseSeconds <= 0f:
                 SetUpKickoff(_kickoffSide);
                 break;
             case MatchPhase.HalfTime when _phaseSeconds <= 0f:
-                Half = 2;
-                SecondsLeft = Rules.HalfSeconds;
-                SetUpKickoff(Side.Right);
+                Half++;
+                SecondsLeft = Half == 3 ? MatchRules.GoldenGoalSeconds : Rules.HalfSeconds;
+                SetUpKickoff(Half == 2 || _random.Next(2) == 0 ? Side.Right : Side.Left);
                 break;
         }
 
@@ -1433,7 +1436,8 @@ public sealed class Match : IMatchView
     private void EndHalf()
     {
         SecondsLeft = 0f;
-        if (Half == 2)
+        var isLevel = LeftGoals == RightGoals;
+        if (Half == 3 || (Half == 2 && !(Rules.NeedsWinner && isLevel)))
         {
             Finish();
             return;
@@ -1441,14 +1445,21 @@ public sealed class Match : IMatchView
 
         Phase = MatchPhase.HalfTime;
         _phaseSeconds = HalfTimeSeconds;
-        _events.Publish(new HalfTimeReached());
+        if (Half == 2)
+        {
+            _events.Publish(new GoldenGoalStarted());
+        }
+        else
+        {
+            _events.Publish(new HalfTimeReached());
+        }
     }
 
     /// <summary>Ends the match.</summary>
     private void Finish()
     {
         Phase = MatchPhase.Finished;
-        _events.Publish(new MatchFinished(LeftGoals, RightGoals));
+        _events.Publish(new MatchFinished(LeftGoals, RightGoals, IsGolden: Half == 3 && LeftGoals != RightGoals));
     }
 
     /// <summary>Everybody back to their places.</summary>
