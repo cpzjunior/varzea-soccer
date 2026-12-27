@@ -206,6 +206,7 @@ BODIES = {
     "player_thin": {"belly": 6.2, "chest": 6.0, "tall": 2.4, "limb": 2.5, "hair": "curls"},
     "player_short": {"belly": 7.4, "chest": 6.6, "tall": -2.6, "limb": 2.9, "hair": "mullet"},
     "keeper": {"belly": 7.8, "chest": 7.4, "tall": 1.0, "limb": 3.0, "hair": "cap", "moustache": True},
+    "invader": {"belly": 9.8, "chest": 7.4, "tall": -1.0, "limb": 3.1, "hair": "crop", "moustache": True},
 }
 
 
@@ -380,12 +381,12 @@ def person(name):
     run = [pose(hip=(-1, bob[i]), lean=3.4, tilt=(1, (bob[i - 1] - bob[i]) * 0.4), mood="effort", leg=legs[i], far_leg=legs[(i + 3) % 6],
                 foot=feet[i], far_foot=feet[(i + 3) % 6], near=front_arm[i], away=back_arm[i]) for i in range(6)]
     spread = dict(near=((-9, -1), (-15, -5)), away=((9, -1), (15, -5)), leg=((-6.5, 5), (-12, 10)), far_leg=((7, 5), (12.5, 9.5)), foot=0.5, far_foot=-0.4, open_hands=True)
-    # Only the goalkeeper flies on purpose: stretched out, up or down the screen.
+    # Only the goalkeeper, and a certain kind of fan, flies on purpose: stretched out, up or down the screen.
     stretched = dict(near=((-7, -13), (-3, -27)), away=((10, -13), (8, -27)), leg=((-4, 7), (-6, 14)), far_leg=((4, 7), (2, 14.4)), foot=0.9, far_foot=0.8, open_hands=True)
     dives = {
         "dive_up": (1, [pose(turn=0.55, move=(0, -2), mood="effort", **stretched)]),
         "dive_down": (1, [pose(turn=2.3, move=(-4, 0), mood="scared", **stretched)]),
-    } if name == "keeper" else {}
+    } if name in ("keeper", "invader") else {}
     write(name, FEET, {
         **dives,
         "idle": (2.5, [pose(), pose(hip=(0, 0.7), tilt=(0, -0.3))]),
@@ -791,6 +792,165 @@ def thrown():
     write_thing("cup", cup, [puddle])
 
 
+def ambulance():
+    """Long, white, and with the word written backwards, as the manual says."""
+    font = ImageFont.truetype(str(FONT), 64)
+    left, top, right, bottom = font.getbbox("AMBUL\u00c2NCIA")
+    word = Image.new("L", (right - left, bottom - top))
+    ImageDraw.Draw(word).text((-left, -top), "AMBUL\u00c2NCIA", font=font, fill=255)
+
+    def frame(light, broken, turn=0.0):
+        c = Canvas((132, 84), turn, (66, 74), line=1.0)
+        white, grey, glass = ramp("#f8f6fa"), ramp("#b8b6c4"), ramp("#7cc4e4")
+        red, tire = ramp("#e23c3c"), ramp("#32303c")
+        lamps = (ramp("#ff5a4c"), ramp("#58a0ff"))
+        for x, lamp in ((52, lamps[light]), (62, lamps[1 - light])):
+            if broken:
+                lamp = ramp("#8a7c90")
+            c.part(c.ellipse(x, 20, 5, 4.4), lamp, (1, 1), (1, 1))
+        body = c.part(c.polygon((10, 24), (13, 21), (88, 21), (104, 40), (121, 46), (123, 50), (123, 66), (10, 66)), white, (3, 3), (2.2, 2.2))
+        c.fill(c.polygon((8, 48), (124, 48), (124, 53), (8, 53)), red["b"], body & c.polygon((11, 22), (87, 22), (122, 47), (122, 65), (11, 65)))
+        c.part(c.polygon((83, 26), (87, 26), (99, 40), (83, 40)), glass, (1.2, 1.2), (1.4, 1.4))
+        c.part(c.polygon((68, 26), (79, 26), (79, 40), (68, 40)), glass, (1.2, 1.2), (1.4, 1.4))
+        c.part(c.polygon((29, 27), (35, 27), (35, 45), (29, 45)) | c.polygon((23, 33), (41, 33), (41, 39), (23, 39)), ramp("#2f78d0"), None, None)
+        c.fill(c.capsule(64, 24, 64, 64, 0.5), white["d"])
+        c.part(c.ellipse(119, 55, 2.8, 3.4), ramp("#fff0a0" if not broken else "#c8c0a8"), None, None)
+        c.part(c.polygon((8, 63), (125, 63), (125, 68), (8, 68)), grey, (0, 1.4), None)
+        if broken:
+            # The bonnet is open, as if looking inside ever helped anybody.
+            c.part(c.polygon((103, 41), (107, 40), (118, 24), (114, 22)), white, (1, 1), None)
+            c.part(c.polygon((104, 42), (121, 47), (120, 50), (104, 47)), ramp("#4a4656"), None, None)
+        for x in (32, 100):
+            flat = 2.4 if broken and x == 100 else 0
+            c.part(c.ellipse(x, 67 + flat / 2, 9.4 + flat * 0.5, 9.4 - flat / 2), tire, (1.6, 1.6), None)
+            c.part(c.ellipse(x, 66.6 + flat / 2, 4.4, 4.4), grey, (1, 1), None)
+
+        # The word goes into the lower stripe of paint, mirrored.
+        width, height = 46 * ZOOM, 7 * ZOOM
+        pixels = np.asarray(word.resize((width, height), Image.LANCZOS).transpose(Image.FLIP_LEFT_RIGHT)) > 127
+        area = np.zeros_like(c.alpha)
+        x, y = 43 * ZOOM, round(54.6 * ZOOM)
+        area[y:y + height, x:x + width] = pixels
+        c.fill(area, fixed("#c8303a"))
+        return c
+
+    write("ambulance", (66, 76), {"drive": (8, [frame(0, False), frame(1, False)]), "broken": (3, [frame(0, True, 0.035), frame(1, True, 0.028)])})
+
+
+def visitors():
+    """People and animals who did not come for the football."""
+
+    # The walker: undershirt, shorts, flip-flops and warm bread.
+    white, shorts, bag, bread = ramp("#f6f4f8"), ramp("#5a7aa8"), ramp("#d8a868"), ramp("#e8b060")
+
+    def walk(step, dy):
+        c = Canvas((72, 88), line=0.95)
+        x, y = 32, 56 + dy
+        for at, move, is_far in ((3.4, -step, True), (-3.4, step, False)):
+            skin, cloth = (far(SKIN), far(shorts)) if is_far else (SKIN, shorts)
+            c.part(c.capsule(x + at, y, x + at + move, 73, 3.2, 2.7), skin, (1.2, 1.2), (0.9, 0.9))
+            c.part(c.capsule(x + at + move - 2.4, 75.8, x + at + move + 5, 75.8, 1.9), skin, None, None)
+            c.part(c.capsule(x + at + move - 3.4, 77.4, x + at + move + 6, 77.4, 1.1), ramp("#3c9ae0"), None, None)
+            c.part(c.capsule(x + at, y - 1, x + at + move * 0.5, y + 8, 4.8, 5.0), cloth, (1.5, 1.6), (1.1, 1.1))
+        c.part(c.capsule(x + 6, y - 13, x + 11, y - 5, 2.4, 2.1), far(SKIN), None, None)
+        c.part(c.polygon((x - 7, y - 16), (x + 7, y - 16), (x + 9, y + 1.4), (x - 9, y + 1.4)) | c.ellipse(x + 0.8, y - 4, 9.8, 6.2), white, (2.2, 2.2), (1.5, 1.5))
+        for loaf, lean in ((11, 1.5), (15, 3.5), (19, 2.5)):
+            c.part(c.capsule(x + loaf, y - 8, x + loaf + lean, y - 19, 2.7), bread, (1, 1), (0.9, 0.9))
+            c.fill(c.capsule(x + loaf + lean * 0.5 - 1, y - 14, x + loaf + lean * 0.5 + 1.4, y - 15, 0.5), bread["d"])
+        c.part(c.polygon((x + 7, y - 11), (x + 23, y - 11), (x + 21.6, y + 4), (x + 8.4, y + 4)), bag, (1.8, 1.8), (1.4, 1.4))
+        head(c, x + 1.4, y - 26, "calm", "crop", True)
+        c.part(c.capsule(x - 5, y - 12, x + 2, y - 3, 2.5), SKIN, (1, 1), (0.8, 0.8))
+        c.part(c.capsule(x + 2, y - 3, x + 12, y - 2, 2.4, 2.2), SKIN, (1, 1), None)
+        c.part(c.ellipse(x + 13, y - 2, 2.9, 2.8), SKIN, (1, 1), None)
+        return c
+
+    write("walker", (32, 79), {"walk": (6, [walk(6, 0.6), walk(0, -0.6), walk(-6, 0.6), walk(0, -0.6)])})
+
+    # The cat: orange, striped, and right.
+    fur, belly = ramp("#ee9438"), ramp("#fde4c0")
+
+    def cat_pose(front, back, dy, stretch):
+        c = Canvas((72, 44), line=0.9)
+        x, y = 32, 24 + dy
+        for at, reach, is_far in ((9, front - 3, True), (-10, back + 3, True), (7, front, False), (-12, back, False)):
+            leg = far(fur) if is_far else fur
+            c.part(c.capsule(x + at, y + 2, x + at + reach, y + 10 - abs(reach) * 0.24, 2.3, 1.7), leg, (0.8, 0.8), None)
+            c.part(c.ellipse(x + at + reach + 0.8, y + 11 - abs(reach) * 0.26, 2.1, 1.5), belly, None, None)
+        c.part(c.capsule(x - 13, y - 2, x - 20, y - 7, 2.1, 1.9) | c.capsule(x - 20, y - 7, x - 25, y - 15 + dy, 1.9, 1.7), fur, (0.7, 0.7), None)
+        body = c.part(c.capsule(x - 10 - stretch, y, x + 9 + stretch, y - 1, 5.8, 5.6), fur, (1.8, 2), (1.4, 1.4))
+        for at in (-9, -3, 3):
+            c.fill(c.capsule(x + at, y - 6, x + at + 1.6, y - 1, 0.9), fixed("#b85c1c"), body & c.capsule(x - 10, y, x + 9, y - 1, 5.0, 4.8))
+        hx, hy = x + 17 + stretch, y - 7
+        for ear in (-4.4, 4.0):
+            c.part(c.polygon((hx + ear - 3.2, hy - 4), (hx + ear - 0.6, hy - 11.4), (hx + ear + 3, hy - 4.6)), fur, None, None)
+        c.part(c.ellipse(hx, hy, 7.6, 6.7, 2.2), fur, (1.6, 1.6), (1.3, 1.3))
+        c.part(c.ellipse(hx + 3.4, hy + 2.8, 3.8, 2.7), belly, None, None, line=False)
+        for eye in (-0.6, 5.2):
+            c.fill(c.ellipse(hx + eye, hy - 1.2, 1.8, 2.2), fixed("#d8f070"))
+            c.fill(c.ellipse(hx + eye + 0.3, hy - 1.1, 0.7, 1.9), EYE)
+        c.fill(c.ellipse(hx + 4.4, hy + 1.8, 0.9, 0.7), fixed("#e0607a"))
+        for whisker in (1.6, 3.4):
+            c.fill(c.capsule(hx + 6.4, hy + whisker, hx + 11, hy + whisker + (whisker - 2.5) * 0.8, 0.3), WHITE)
+        return c
+
+    write("cat", (32, 36), {"run": (16, [cat_pose(8, -8, 0, 2.4), cat_pose(3, -3, -1.4, 0.6), cat_pose(-6, 7, 0, -1.6), cat_pose(1, 1, -1.8, 0)])})
+
+    # The drone, bought in many installments.
+    shell, dark = ramp("#e8e8f0"), ramp("#3a3848")
+
+    def drone(blade, broken=False):
+        c = Canvas((72, 44), 0.32 if broken else 0, (36, 24), line=0.95)
+        for side in (-1, 1):
+            c.part(c.capsule(36, 22, 36 + side * 22, 15, 2.0), dark, None, None)
+            c.part(c.capsule(36 + side * 22, 16, 36 + side * 22, 10, 1.8), dark, None, None)
+            reach = 5 if broken else 13 - blade * 6
+            c.fill(c.ellipse(36 + side * 22, 9, reach, 1.4), fixed("#b8bccb"))
+            c.part(c.capsule(36 + side * 8, 28, 36 + side * 11, 35, 1.1), dark, None, None)
+            c.part(c.capsule(36 + side * 7, 35.4, 36 + side * 15, 35.4, 1.1), dark, None, None)
+        c.part(c.ellipse(36, 22, 12.6, 7.6, 2.4), shell, (2, 2), (1.6, 1.6))
+        c.part(c.ellipse(36, 28, 4.6, 3.8), dark, None, None)
+        c.fill(c.ellipse(36, 28, 2.4, 2.1), fixed("#ff5a4c") if not broken else fixed("#6a6474"))
+        c.fill(c.ellipse(35.2, 27.2, 0.8, 0.7), WHITE)
+        return c
+
+    write("drone", (36, 36), {"fly": (18, [drone(0), drone(1)]), "broken": (1, [drone(0, True)])})
+
+    # The hive, and everybody who lived in it.
+    honey, stripe = ramp("#e8a83c"), fixed("#a86a1c")
+
+    def hive(is_broken):
+        c = Canvas((72, 60), 0.35 if is_broken else 0, (36, 34), line=1.05)
+        area = np.zeros_like(c.alpha)
+        for y, rx in ((14, 8), (22, 13), (31, 15.4), (40, 13), (47, 8)):
+            area |= c.ellipse(36, y, rx, 6.6)
+        c.part(area, honey, (3, 3), (2.2, 2.2))
+        for y, rx in ((18, 10), (26.6, 14), (35.6, 14), (43.6, 10)):
+            c.fill(c.ellipse(36, y - 3, rx, 5) & ~c.ellipse(36, y - 4.2, rx + 1, 5), stripe, area)
+        c.part(c.ellipse(36, 34, 4.4, 4.8), ramp("#4a2a14"), None, None)
+        if is_broken:
+            for crack in ((30, 12, 34, 20), (34, 20, 30, 25), (44, 40, 40, 46)):
+                c.fill(c.capsule(*crack, 0.8), fixed("#4a2a14"), area)
+            c.part(c.ellipse(24, 51, 9, 2.8) | c.ellipse(44, 52, 7, 2.2), ramp("#ffc84c"), None, (1, 0.6))
+        else:
+            c.part(c.polygon((22, 9), (50, 6), (52, 10), (24, 13)), ramp("#8a5a34"), None, None)
+        return c
+
+    def swarm(phase):
+        c = Canvas((72, 60), line=0.6)
+        for i in range(13):
+            angle = i * 2.4 + phase * math.tau / 4 * (1 if i % 2 else -1)
+            radius = 7 + (i * 5) % 19
+            x, y = 36 + math.cos(angle) * radius * 1.25, 30 + math.sin(angle) * radius * 0.85
+            for wing in (-1.3, 1.3):
+                c.fill(c.ellipse(x + wing, y - 2.6, 1.5, 2.1), fixed("#e4f2ff"))
+            c.part(c.ellipse(x, y, 3.5, 2.6), ramp("#ffd23c"), None, None)
+            for band in (-1, 1):
+                c.fill(c.capsule(x + band, y - 1.5, x + band, y + 1.5, 0.5), fixed("#2c2030"))
+        return c
+
+    write("bees", (36, 52), {"hive": (1, [hive(False)]), "broken": (1, [hive(True)]), "swarm": (14, [swarm(i) for i in range(4)])})
+
+
 def icon():
     """The sock ball, close enough to see the darning: 256 pixels for the window, and an .ico."""
     global ZOOM
@@ -922,6 +1082,8 @@ if __name__ == "__main__":
     fans()
     things()
     thrown()
+    ambulance()
+    visitors()
     scenery()
     digits()
     if len(sys.argv) == 1:

@@ -63,6 +63,12 @@ public sealed class MatchScene : Scene
     private Footballer? _stained;
     private float _stainSeconds;
     private float _lastShout = -9f;
+    private float _nextSmoke;
+    private bool _hasSwappedEnds;
+    private string _droneTaunt = string.Empty;
+    private string _bannerTaunt = string.Empty;
+    private Side _bannerSide;
+    private float _fanBannerAge = 99f;
 
     /// <summary>Creates a match, ready to start.</summary>
     /// <param name="services">Shared game services.</param>
@@ -73,7 +79,7 @@ public sealed class MatchScene : Scene
         _setup = setup;
         _narrator = new Narrator(LineDeck.Shared, setup.Mine.Tag, setup.Rival.Tag);
         var seed = GameServices.NewSeed();
-        _human = new HumanSquad(() => PlayerControls.Read(Input), new CpuSquad(setup.Mates, seed + 1));
+        _human = new HumanSquad(ReadControls, new CpuSquad(setup.Mates, seed + 1));
         _match = new Match(setup.Rules, _human, new CpuSquad(setup.RivalProfile, seed + 2), _events, seed);
         _view = new PitchView(setup.Rules.Pitch);
 
@@ -130,6 +136,10 @@ public sealed class MatchScene : Scene
         Listen<WatermelonExploded>(OnWatermelonExploded);
         Listen<GagWarned>(OnGagWarned);
         Listen<GagStarted>(OnGagStarted);
+        Listen<AmbulanceBroke>(OnAmbulanceBroke);
+        Listen<InvaderDived>(OnInvaderDived);
+        Listen<BeesAttacked>(OnBeesAttacked);
+        Listen<DroneShotDown>(OnDroneShotDown);
         Listen<ThingThrown>(OnThrown);
         Listen<ThingLanded>(OnLanded);
     }
@@ -176,6 +186,7 @@ public sealed class MatchScene : Scene
 
         _seconds += deltaSeconds;
         _bannerAge += deltaSeconds;
+        _fanBannerAge += deltaSeconds;
         _stainSeconds = MathF.Max(0f, _stainSeconds - deltaSeconds);
         for (var side = 0; side < 2; side++)
         {
@@ -185,8 +196,21 @@ public sealed class MatchScene : Scene
             _grief[side] = MathF.Max(0f, _grief[side] - deltaSeconds * fade);
         }
 
-        _ballRoll += _match.Ball.Velocity.X * deltaSeconds / Ball.Radius;
+        _ballRoll += _match.Ball.Velocity.X * (IsMirrored ? -1f : 1f) * deltaSeconds / Ball.Radius;
         _match.Step(deltaSeconds);
+        if (IsMirrored && !_hasSwappedEnds)
+        {
+            _hasSwappedEnds = true;
+            ShowBanner("match.swap");
+        }
+
+        _nextSmoke -= deltaSeconds;
+        if (_match.Ambulance is { State: AmbulanceState.Broken } broken && _nextSmoke <= 0f)
+        {
+            _nextSmoke = 0.09f;
+            _effects.Smoke(ToScreen(broken.Position) + new Vector2(broken.LooksLeft != IsMirrored ? -44f : 44f, -22f));
+        }
+
         _effects.Update(deltaSeconds);
         _narrator.Update(deltaSeconds);
 
@@ -200,6 +224,23 @@ public sealed class MatchScene : Scene
         }
     }
 
+    /// <summary>
+    /// In the second half the teams swap ends. The match does not know: its left team attacks to
+    /// the right forever. Only what a person sees, hears and presses is mirrored, all of it here.
+    /// </summary>
+    private bool IsMirrored => _match.Half == 2;
+
+    /// <summary>Screen position of a point of the pitch.</summary>
+    private Vector2 ToScreen(System.Numerics.Vector2 point) =>
+        _view.ToScreen(IsMirrored ? point with { X = _setup.Rules.Pitch.Width - point.X } : point);
+
+    /// <summary>What the person wants, in the coordinates of the match.</summary>
+    private HumanInput ReadControls()
+    {
+        var input = PlayerControls.Read(Input);
+        return IsMirrored ? input with { Move = input.Move with { X = -input.Move.X } } : input;
+    }
+
     /// <inheritdoc />
     public override void Draw(Renderer renderer)
     {
@@ -211,6 +252,7 @@ public sealed class MatchScene : Scene
         _view.DrawCrowd(renderer, shake, _seconds, MoodOf(Side.Left), MoodOf(Side.Right), leftPaint, rightPaint, isFront: false);
         DrawFigures(renderer, shake);
         _view.DrawCrowd(renderer, shake, _seconds, MoodOf(Side.Left), MoodOf(Side.Right), leftPaint, rightPaint, isFront: true);
+        DrawFanBanner(renderer);
         _effects.DrawRockets(renderer);
         _effects.DrawParticles(renderer);
         _effects.DrawTexts(renderer);
@@ -224,12 +266,32 @@ public sealed class MatchScene : Scene
         }
     }
 
+    /// <summary>Opens fast, stays to be read, and folds before the kickoff.</summary>
+    private void DrawFanBanner(Renderer renderer)
+    {
+        const float openSeconds = 0.35f;
+        const float totalSeconds = 3f;
+        var amount = MathF.Min(1f, MathF.Min(_fanBannerAge - 0.3f, totalSeconds - _fanBannerAge) / openSeconds);
+        if (amount > 0f)
+        {
+            var kit = _bannerSide == Side.Left ? _leftKit : _rightKit;
+            _view.DrawFanBanner(renderer, _bannerSide == Side.Left, Text.Get(_bannerTaunt), KitPaint.Of(kit), KitPaint.TextOver(kit), amount, _seconds);
+        }
+    }
+
+    /// <summary>Key of something rude about a team, different every time.</summary>
+    private string TauntAbout(Side side)
+    {
+        var tag = side == Side.Left ? _setup.Mine.Tag : _setup.Rival.Tag;
+        return $"taunt.{tag}.{LineDeck.Shared.Draw($"taunt.{tag}", Narrator.TauntsPerTeam)}";
+    }
+
     /// <summary>Everything that stands on the ground, the farthest first.</summary>
     private void DrawFigures(Renderer renderer, Vector2 shake)
     {
         var chaos = _match.Chaos;
         var figures = new List<(float Depth, Action Draw)>();
-        Vector2 Screen(System.Numerics.Vector2 point) => _view.ToScreen(point) + shake;
+        Vector2 Screen(System.Numerics.Vector2 point) => ToScreen(point) + shake;
 
         foreach (var player in _match.Team(Side.Left).Concat(_match.Team(Side.Right)))
         {
@@ -237,18 +299,19 @@ public sealed class MatchScene : Scene
             figures.Add((player.Position.Y, () => FigureArt.DrawPlayer(
                 renderer, Screen(player.Position), player, paint, _seconds,
                 isWinning: _match.Phase == MatchPhase.Celebration && _joy[(int)player.Side] > 0.9f,
-                isStained: player == _stained && _stainSeconds > 0f)));
+                isStained: player == _stained && _stainSeconds > 0f,
+                isMirrored: IsMirrored)));
         }
 
         foreach (var cow in _match.Cows.Where(cow => cow.Position.Y > -40f))
         {
             // The herd waits behind the crowd: until it reaches the fence, it is not visible.
-            figures.Add((cow.Position.Y + 4f, () => FigureArt.DrawCow(renderer, Screen(cow.Position), cow, _seconds)));
+            figures.Add((cow.Position.Y + 4f, () => FigureArt.DrawCow(renderer, Screen(cow.Position), cow, _seconds, IsMirrored)));
         }
 
         if (chaos.Dog is { } dog)
         {
-            figures.Add((dog.Position.Y, () => FigureArt.DrawDog(renderer, Screen(dog.Position), dog, _seconds)));
+            figures.Add((dog.Position.Y, () => FigureArt.DrawDog(renderer, Screen(dog.Position), dog, _seconds, IsMirrored)));
         }
 
         if (chaos.Seller is { } seller)
@@ -256,9 +319,47 @@ public sealed class MatchScene : Scene
             figures.Add((seller.Position.Y, () => FigureArt.DrawSeller(renderer, Screen(seller.Position), _seconds)));
         }
 
+        if (chaos.Ambulance is { } ambulance)
+        {
+            figures.Add((ambulance.Position.Y + 6f, () => FigureArt.DrawAmbulance(renderer, Screen(ambulance.Position), ambulance, _seconds, IsMirrored)));
+        }
+
+        if (chaos.Cat is { } cat)
+        {
+            figures.Add((cat.Position.Y, () => FigureArt.DrawCat(renderer, Screen(cat.Position), cat, IsMirrored)));
+        }
+
+        if (chaos.Walker is { } walker)
+        {
+            figures.Add((walker.Position.Y, () => FigureArt.DrawWalker(renderer, Screen(walker.Position), walker, _seconds, IsMirrored)));
+        }
+
+        if (chaos.Invader is { } invader)
+        {
+            figures.Add((invader.Position.Y, () => FigureArt.DrawInvader(renderer, Screen(invader.Position), invader, KitPaint.Of(invader.Side == Side.Left ? _leftKit : _rightKit), _seconds, IsMirrored)));
+        }
+
+        if (chaos.Swarm is { } swarm)
+        {
+            figures.Add((swarm.Position.Y + 8f, () => FigureArt.DrawSwarm(renderer, Screen(swarm.Position), Screen(swarm.Hive), swarm, _seconds)));
+        }
+
+        if (chaos.Drone is { } drone)
+        {
+            var kit = drone.From == Side.Left ? _leftKit : _rightKit;
+            figures.Add((9990f, () => FigureArt.DrawDrone(renderer, Screen(drone.Position), drone, Text.Get(_droneTaunt), KitPaint.Of(kit), KitPaint.TextOver(kit), _seconds)));
+        }
+
+        if (chaos.Laser is { } laser && (laser.Keeper?.Position ?? laser.Cow?.Position) is { } face)
+        {
+            // Fans keep their seats all match: the ones of the left team are on the left.
+            var hand = new Vector2(laser.From == Side.Left ? 250f : 1030f, 128f);
+            figures.Add((9998f, () => FigureArt.DrawLaser(renderer, hand + shake, Screen(face) + new Vector2(0f, laser.Keeper is null ? -26f : -34f), laser)));
+        }
+
         foreach (var thing in chaos.Flying)
         {
-            figures.Add((thing.HasLanded ? thing.Position.Y : 9999f, () => FigureArt.DrawFlying(renderer, Screen(thing.Position), Screen(thing.Landing), thing)));
+            figures.Add((thing.HasLanded ? thing.Position.Y : 9999f, () => FigureArt.DrawFlying(renderer, Screen(thing.Position), Screen(thing.Landing), thing, IsMirrored)));
         }
 
         var ball = _match.Ball;
@@ -399,7 +500,7 @@ public sealed class MatchScene : Scene
 
     /// <summary>Plays a sound on the side of the screen where it happened.</summary>
     private void Play(SoundCue cue, float x, float pitch = 0f) =>
-        Services.Audio.Play(cue, pitch, (x / _setup.Rules.Pitch.Width * 2f - 1f) * 0.6f);
+        Services.Audio.Play(cue, pitch, (x / _setup.Rules.Pitch.Width * 2f - 1f) * (IsMirrored ? -0.6f : 0.6f));
 
     /// <summary>Plays a sound at a screen position.</summary>
     private void PlayAt(SoundCue cue, float screenX, float pitch) =>
@@ -438,7 +539,7 @@ public sealed class MatchScene : Scene
         Play(e.IsShot ? SoundCue.Shot : SoundCue.Pass, e.Player.Position.X, e.IsShot ? e.Power * 0.4f : 0f);
         if (e.IsShot)
         {
-            _effects.Dust(_view.ToScreen(e.Player.Position), 4 + (int)(e.Power * 8f));
+            _effects.Dust(ToScreen(e.Player.Position), 4 + (int)(e.Power * 8f));
         }
     }
 
@@ -460,7 +561,7 @@ public sealed class MatchScene : Scene
 
     private void OnFell(PlayerFell e)
     {
-        var position = _view.ToScreen(e.Player.Position);
+        var position = ToScreen(e.Player.Position);
         Play(SoundCue.Fall, e.Player.Position.X, Random.Shared.NextSingle() * 0.6f - 0.3f);
         _effects.Dust(position, 10);
         _effects.Shake(e.Cause == FallCause.Cow ? 5f : 2.5f);
@@ -515,14 +616,14 @@ public sealed class MatchScene : Scene
 
     private void OnTackleMissed(TackleMissed e)
     {
-        _effects.Dust(_view.ToScreen(e.Player.Position), 6);
+        _effects.Dust(ToScreen(e.Player.Position), 6);
         _narrator.Say(Topic.Miss, 0, NameOf(e.Player.Side));
     }
 
     private void OnCut(BallCut e)
     {
         Play(SoundCue.Pass, e.Player.Position.X, 0.5f);
-        _effects.Dust(_view.ToScreen(e.Player.Position), 5);
+        _effects.Dust(ToScreen(e.Player.Position), 5);
         if (e.Fooled > 0)
         {
             Cheer(e.Player.Side, 0.3f);
@@ -538,7 +639,7 @@ public sealed class MatchScene : Scene
 
     private void OnGoal(GoalScored e)
     {
-        var goal = _view.ToScreen(_setup.Rules.Pitch.GoalOf(e.Side.Opponent()));
+        var goal = ToScreen(_setup.Rules.Pitch.GoalOf(e.Side.Opponent()));
         Services.Audio.Play(SoundCue.Goal);
         Cheer(e.Side, 1f);
         _grief[(int)e.Side.Opponent()] = 1f;
@@ -554,6 +655,9 @@ public sealed class MatchScene : Scene
             e.Side == Side.Left ? 0f : PitchView.CrowdBorder,
             e.Side == Side.Left ? PitchView.CrowdBorder : GameInfo.VirtualWidth,
             colors);
+        _bannerSide = e.Side;
+        _bannerTaunt = TauntAbout(e.Side.Opponent());
+        _fanBannerAge = 0f;
         _narrator.Say(e.IsOwnGoal ? Topic.OwnGoal : Topic.Goal, 2, NameOf(e.IsOwnGoal ? e.Side.Opponent() : e.Side));
     }
 
@@ -573,7 +677,7 @@ public sealed class MatchScene : Scene
 
     private void OnCowDribbled(CowDribbled e)
     {
-        var position = _view.ToScreen(e.Cow.Position);
+        var position = ToScreen(e.Cow.Position);
         Services.Audio.Play(SoundCue.CowDribble);
         Play(SoundCue.Moo, e.Cow.Position.X, 0.4f);
         Cheer(e.Player.Side, 0.9f);
@@ -584,7 +688,7 @@ public sealed class MatchScene : Scene
 
     private void OnWatermelonExploded(WatermelonExploded e)
     {
-        var position = _view.ToScreen(e.Position);
+        var position = ToScreen(e.Position);
         Play(SoundCue.Bang, e.Position.X, -0.6f);
         Play(SoundCue.Splat, e.Position.X);
         _effects.Shake(6f);
@@ -598,7 +702,13 @@ public sealed class MatchScene : Scene
     private void OnGagWarned(GagWarned e)
     {
         Services.Audio.Play(SoundCue.Warning);
-        _narrator.Say(e.Gag == GagKind.Stampede ? Topic.StampedeWarning : Topic.PoppedBallWarning, 2);
+        _narrator.Say(e.Gag switch
+        {
+            GagKind.Stampede => Topic.StampedeWarning,
+            GagKind.Ambulance => Topic.AmbulanceWarning,
+            GagKind.Bees => Topic.BeesWarning,
+            _ => Topic.PoppedBallWarning,
+        }, 2);
         if (e.Gag == GagKind.Stampede)
         {
             _effects.Shake(4f);
@@ -615,12 +725,12 @@ public sealed class MatchScene : Scene
 
     private void OnLanded(ThingLanded e)
     {
-        var position = _view.ToScreen(e.Position);
+        var position = ToScreen(e.Position);
         var (cue, pitch) = e.Kind switch
         {
             FlyingKind.Clog => (SoundCue.Save, 0.9f),
             FlyingKind.Radio => (SoundCue.Phone, -0.5f),
-            FlyingKind.Hen => (SoundCue.Bark, 0.95f),
+            FlyingKind.Hen => (SoundCue.Cluck, 0f),
             FlyingKind.Dentures => (SoundCue.Bounce, 0.9f),
             FlyingKind.Popcorn => (SoundCue.Pop, 0.5f),
             FlyingKind.PaperRoll => (SoundCue.Bounce, -0.3f),
@@ -634,8 +744,53 @@ public sealed class MatchScene : Scene
         }
     }
 
+    private void OnInvaderDived(InvaderDived e)
+    {
+        Play(SoundCue.Save, e.Position.X, 0.2f);
+        _effects.Dust(ToScreen(e.Position), 10);
+        if (e.HasSaved)
+        {
+            Cheer(e.Side, 0.9f);
+            _effects.Shake(4f);
+        }
+
+        _narrator.Say(e.HasSaved ? Topic.InvaderSave : Topic.InvaderMiss, 2, NameOf(e.Side));
+    }
+
+    private void OnBeesAttacked(BeesAttacked e)
+    {
+        Play(SoundCue.Buzz, e.Victim.Position.X);
+        _effects.AddText(ToScreen(e.Victim.Position), Text.Get("match.sting"), new Color(255, 214, 90), 0.8f);
+    }
+
+    private void OnDroneShotDown(DroneShotDown e)
+    {
+        Play(SoundCue.Breakdown, e.Position.X, 0.8f);
+        _effects.Dust(ToScreen(e.Position) - new Vector2(0f, Drone.Altitude), 8);
+        _narrator.Say(Topic.DroneDown, 2);
+    }
+
+    private void OnAmbulanceBroke(AmbulanceBroke e)
+    {
+        Play(SoundCue.Breakdown, e.Position.X);
+        _effects.Shake(4f);
+        _narrator.Say(Topic.Ambulance, 2);
+    }
+
     private void OnGagStarted(GagStarted e)
     {
+        if (e.Gag == GagKind.Ambulance)
+        {
+            // The narrator already announced it, and has more to say when it breaks down.
+            Play(SoundCue.Siren, e.Position.X);
+            return;
+        }
+
+        if (e.Gag == GagKind.Drone && _match.Chaos.Drone is { } drone)
+        {
+            _droneTaunt = TauntAbout(drone.From.Opponent());
+        }
+
         var (topic, cue) = e.Gag switch
         {
             GagKind.FlyingBoot => (Topic.FlyingBoot, SoundCue.Whoosh),
@@ -643,6 +798,11 @@ public sealed class MatchScene : Scene
             GagKind.DogThief => (Topic.DogThief, SoundCue.Bark),
             GagKind.IceCream => (Topic.IceCream, SoundCue.Bell),
             GagKind.Slipper => (Topic.Slipper, SoundCue.Whoosh),
+            GagKind.Drone => (Topic.Drone, SoundCue.Buzz),
+            GagKind.Shortcut => (Topic.Shortcut, SoundCue.Bell),
+            GagKind.Cat => (Topic.Cat, SoundCue.Meow),
+            GagKind.Bees => (Topic.Bees, SoundCue.Buzz),
+            GagKind.Laser => (Topic.Laser, SoundCue.Laser),
             GagKind.Stampede => (Topic.Stampede, SoundCue.Moo),
             _ => (Topic.PoppedBall, SoundCue.Pop),
         };
@@ -650,7 +810,7 @@ public sealed class MatchScene : Scene
         _narrator.Say(topic, 2);
         if (e.Gag == GagKind.PoppedBall)
         {
-            _effects.Burst(_view.ToScreen(e.Position), new[] { Color.White, new Color(40, 40, 44) }, 24);
+            _effects.Burst(ToScreen(e.Position), new[] { Color.White, new Color(40, 40, 44) }, 24);
         }
         else if (e.Gag == GagKind.Stampede)
         {

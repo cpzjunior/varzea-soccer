@@ -43,6 +43,9 @@ public interface IMatchView
     /// <summary>Cows on the pitch.</summary>
     IReadOnlyList<Cow> Cows { get; }
 
+    /// <summary>The ambulance on the pitch, or null on a normal day.</summary>
+    Ambulance? Ambulance { get; }
+
     /// <summary>Players of a team; index 0 is the goalkeeper.</summary>
     /// <param name="side">The team.</param>
     IReadOnlyList<Footballer> Team(Side side);

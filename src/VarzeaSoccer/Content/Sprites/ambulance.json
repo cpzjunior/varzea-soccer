@@ -1,0 +1,25 @@
+{
+ "name": "ambulance",
+ "size": [
+  132,
+  84
+ ],
+ "pivot": [
+  66,
+  76
+ ],
+ "columns": 4,
+ "rows": 1,
+ "animations": {
+  "drive": {
+   "fps": 8,
+   "first": 0,
+   "count": 2
+  },
+  "broken": {
+   "fps": 3,
+   "first": 2,
+   "count": 2
+  }
+ }
+}

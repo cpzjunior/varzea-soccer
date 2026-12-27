@@ -148,6 +148,31 @@ public sealed class PitchView
         DrawFence(renderer, (isFront ? bottom + 2f : Origin.Y - 2f) + shake.Y);
     }
 
+    /// <summary>
+    /// The big banner that the fans open over their heads after a goal. It needs two hundred people
+    /// and rarely has them.
+    /// </summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="isLeft">Which half of the stands.</param>
+    /// <param name="text">What it says.</param>
+    /// <param name="cloth">Color of the cloth.</param>
+    /// <param name="ink">Color of the letters.</param>
+    /// <param name="amount">From 0 (folded) to 1 (open).</param>
+    /// <param name="seconds">Clock of the wind.</param>
+    public void DrawFanBanner(Renderer renderer, bool isLeft, string text, Color cloth, Color ink, float amount, float seconds)
+    {
+        const float fullWidth = 560f;
+        const float height = 54f;
+        var center = new Vector2(isLeft ? CrowdBorder / 2f : CrowdBorder * 1.5f, Origin.Y + _pitch.Height + 45f);
+        var width = fullWidth * amount;
+        FigureArt.FillWaving(renderer, center.X - width / 2f, center.Y - height / 2f, width, height, cloth, seconds);
+        if (amount > 0.95f)
+        {
+            var scale = MathF.Min(1.35f, (fullWidth - 40f) / MathF.Max(1f, renderer.MeasureWidth(renderer.UiFont, text)));
+            renderer.DrawTextCentered(renderer.UiFont, text, center, ink, scale);
+        }
+    }
+
     /// <summary>Chalk lines that somebody drew without a ruler.</summary>
     private void DrawMarkings(Renderer renderer, Vector2 origin)
     {

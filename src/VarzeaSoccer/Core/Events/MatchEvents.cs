@@ -69,6 +69,15 @@ public enum FallCause
 
     /// <summary>A puddle of something that used to be in a cup.</summary>
     Puddle,
+
+    /// <summary>An ambulance, coming or going.</summary>
+    Ambulance,
+
+    /// <summary>Somebody walking home with the bread.</summary>
+    Walker,
+
+    /// <summary>A cat, or the dog behind it.</summary>
+    Cat,
 }
 
 /// <summary>A player went flying.</summary>
@@ -127,6 +136,24 @@ public sealed record ThingThrown(FlyingKind Kind, Vector2 Landing);
 /// <param name="Kind">What.</param>
 /// <param name="Position">Where.</param>
 public sealed record ThingLanded(FlyingKind Kind, Vector2 Position);
+
+/// <summary>The ambulance broke down.</summary>
+/// <param name="Position">Where it will be in the way.</param>
+public sealed record AmbulanceBroke(Vector2 Position);
+
+/// <summary>A fan threw himself at the ball in front of the goal.</summary>
+/// <param name="Side">His team.</param>
+/// <param name="Position">Where.</param>
+/// <param name="HasSaved">False if he only got dirty.</param>
+public sealed record InvaderDived(Side Side, Vector2 Position, bool HasSaved);
+
+/// <summary>The bees chose somebody.</summary>
+/// <param name="Victim">Who.</param>
+public sealed record BeesAttacked(Footballer Victim);
+
+/// <summary>A ball hit the drone.</summary>
+/// <param name="Position">Where.</param>
+public sealed record DroneShotDown(Vector2 Position);
 
 /// <summary>A gag started.</summary>
 /// <param name="Gag">Which one.</param>

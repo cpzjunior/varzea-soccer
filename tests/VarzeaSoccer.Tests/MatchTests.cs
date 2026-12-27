@@ -254,6 +254,58 @@ public class MatchTests
         Assert.Equal(mate, lab.Match.Carrier);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_slide_towards_the_own_goal_is_not_an_own_goal(bool isLoose)
+    {
+        var lab = new Lab();
+        lab.Start();
+        lab.Match.Team(Side.Left)[0].Position = new Vector2(30f, 480f);
+        var slider = lab.Match.Team(Side.Left)[1];
+        slider.Position = new Vector2(190f, 260f);
+        if (isLoose)
+        {
+            lab.Match.LoseBall(Vector2.Zero);
+            lab.Match.Ball.Position = new Vector2(150f, 260f);
+        }
+        else
+        {
+            var rival = lab.Match.Team(Side.Right)[1];
+            rival.Facing = -Vector2.UnitX;
+            lab.Give(rival, new Vector2(142f, 260f));
+        }
+
+        lab.Commands[slider] = new PlayerCommand(-Vector2.UnitX, Slide: true);
+        lab.Match.Step(Lab.Step);
+        lab.Commands[slider] = PlayerCommand.Idle;
+        lab.Run(2.5f);
+
+        Assert.Empty(lab.Goals);
+    }
+
+    [Theory]
+    [InlineData(200f, Side.Left, false)]
+    [InlineData(500f, Side.Left, false)]
+    [InlineData(200f, Side.Right, true)]
+    [InlineData(500f, Side.Right, true)]
+    public void A_goalkeeper_holds_what_comes_from_rivals_and_hits_away_what_comes_from_teammates(float speed, Side from, bool canHold)
+    {
+        var lab = new Lab();
+        lab.Start();
+        var keeper = lab.Match.Team(Side.Left)[0];
+        keeper.Position = new Vector2(40f, 260f);
+        lab.Match.LoseBall(new Vector2(-speed, 0f));
+        lab.Match.Ball.Position = new Vector2(150f, 260f);
+        lab.Match.Ball.LastTouch = from;
+        lab.Match.Ball.LastKicker = lab.Match.Team(from)[2];
+        lab.Run(1f, () => lab.Match.Carrier is not null || lab.Match.Ball.Velocity.X > 0f);
+
+        Assert.Equal(canHold, lab.Match.Carrier == keeper);
+        Assert.Equal(!canHold, lab.Match.Ball.Velocity.X > 0f && lab.Match.Ball.Climb > 0f);
+        Assert.Empty(lab.Goals);
+    }
+
     [Fact]
     public void Between_two_teammates_the_pass_prefers_the_free_one()
     {
@@ -630,7 +682,7 @@ public class ChaosTests
         for (var seed = 0; seed < 5; seed++)
         {
             var lab = PlayFull(level, seed);
-            var bigCount = lab.Gags.Count(gag => gag.Gag is GagKind.Stampede or GagKind.PoppedBall);
+            var bigCount = lab.Gags.Count(gag => gag.Gag is GagKind.Stampede or GagKind.PoppedBall or GagKind.Ambulance or GagKind.Bees);
 
             // The warning of a big gag may delay the next one a little.
             Assert.True(lab.Match.Chaos.LongestQuiet <= ChaosPlan.Of(level).SmallGagSeconds + ChaosDirector.WarningSeconds + 0.1f);
@@ -726,6 +778,181 @@ public class ChaosTests
         });
 
         Assert.Equal(new PlayerFell(runner, cause), Assert.Single(lab.Falls));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void The_ambulance_breaks_down_far_from_the_goals_and_always_leaves(int seed)
+    {
+        var rules = MatchRules.Default with { Chaos = ChaosLevel.Serious };
+        var lab = new Lab(rules, new CpuSquad(CpuProfile.Regular, seed), new CpuSquad(CpuProfile.Regular, seed + 9));
+        var breakdowns = new List<AmbulanceBroke>();
+        lab.Bus.Subscribe<AmbulanceBroke>(breakdowns.Add);
+        lab.Start();
+        lab.Match.Chaos.Start(GagKind.Ambulance);
+        lab.Run(5f, () => breakdowns.Count > 0);
+        Assert.InRange(Assert.Single(breakdowns).Position.X, 400f, 700f);
+
+        lab.Run(20f, () => lab.Match.Ambulance is null);
+        Assert.Null(lab.Match.Ambulance);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_fan_with_talent_saves_the_goal_and_one_without_it_does_not(bool isGifted)
+    {
+        var lab = new Lab();
+        var dives = new List<InvaderDived>();
+        lab.Bus.Subscribe<InvaderDived>(dives.Add);
+        lab.Start();
+        lab.Match.Team(Side.Right)[0].Position = new Vector2(1000f, 60f);
+        lab.Match.LoseBall(new Vector2(620f, 0f));
+        lab.Match.Ball.Position = new Vector2(780f, 220f);
+        lab.Match.Ball.IsShot = true;
+        lab.Match.Ball.LastTouch = Side.Left;
+        lab.Match.Chaos.Invade(Side.Right, isGifted);
+        lab.Run(1.5f, () => lab.Goals.Count > 0);
+
+        Assert.Equal(isGifted, Assert.Single(dives).HasSaved);
+        Assert.Equal(isGifted ? 0 : 1, lab.Goals.Count);
+    }
+
+    [Fact]
+    public void Nobody_invades_for_a_shot_that_goes_wide()
+    {
+        var lab = new Lab();
+        lab.Start();
+        lab.Match.LoseBall(new Vector2(620f, 0f));
+        lab.Match.Ball.Position = new Vector2(780f, 460f);
+        lab.Match.Chaos.Invade(Side.Right, isGifted: true);
+
+        Assert.Null(lab.Match.Chaos.Invader);
+    }
+
+    [Fact]
+    public void Bees_chase_two_people_and_leave()
+    {
+        var lab = new Lab();
+        var victims = new List<Footballer>();
+        lab.Bus.Subscribe<BeesAttacked>(e => victims.Add(e.Victim));
+        var player = lab.Start();
+        lab.Give(player, new Vector2(500f, 300f));
+        lab.Match.Chaos.Start(GagKind.Bees);
+        lab.Run(1.4f);
+
+        Assert.Equal(player, Assert.Single(victims));
+        Assert.False(player.CanPlay);
+        Assert.NotEqual(player, lab.Match.Carrier);
+        lab.Run(17f);
+        Assert.Equal(2, victims.Distinct().Count());
+        Assert.Null(lab.Match.Chaos.Swarm);
+        Assert.True(player.CanPlay);
+    }
+
+    [Fact]
+    public void The_cat_knocks_down_whoever_is_in_front_and_goes_away()
+    {
+        var lab = new Lab();
+        lab.Start();
+        var line = lab.Match.Team(Side.Left).Skip(1).ToArray();
+        lab.Match.LoseBall(Vector2.Zero);
+        lab.Match.Ball.Position = new Vector2(550f, 80f);
+        for (var i = 0; i < line.Length; i++)
+        {
+            line[i].Position = new Vector2(502f + i * 32f, 260f);
+        }
+
+        lab.Match.Chaos.Start(GagKind.Cat);
+        lab.Run(4f);
+
+        Assert.Contains(lab.Falls, fall => fall.Cause == FallCause.Cat);
+        Assert.Null(lab.Match.Chaos.Cat);
+        Assert.Null(lab.Match.Chaos.Dog);
+        Assert.Empty(lab.Goals);
+    }
+
+    [Fact]
+    public void Running_into_the_walker_hurts_only_the_runner()
+    {
+        var lab = new Lab();
+        lab.Start();
+        lab.Match.Chaos.Start(GagKind.Shortcut);
+        var runner = lab.Match.Team(Side.Left)[1];
+        runner.Position = new Vector2(550f, 260f);
+        lab.Run(8f, () =>
+        {
+            if (lab.Match.Chaos.Walker is { } walker)
+            {
+                lab.Commands[runner] = new PlayerCommand(Vector2.Normalize(walker.Position - runner.Position));
+            }
+
+            return lab.Falls.Count > 0;
+        });
+
+        Assert.Equal(new PlayerFell(runner, FallCause.Walker), Assert.Single(lab.Falls));
+        Assert.NotNull(lab.Match.Chaos.Walker);
+    }
+
+    [Fact]
+    public void A_high_ball_brings_the_drone_down()
+    {
+        var lab = new Lab();
+        var wrecks = new List<DroneShotDown>();
+        lab.Bus.Subscribe<DroneShotDown>(wrecks.Add);
+        lab.Start();
+        lab.Match.Chaos.Start(GagKind.Drone);
+        lab.Run(3f);
+        lab.Match.LoseBall(Vector2.Zero);
+        lab.Match.Ball.Position = lab.Match.Chaos.Drone!.Position;
+        lab.Match.Ball.Height = Drone.Altitude;
+        lab.Run(0.1f);
+        Assert.Single(wrecks);
+
+        lab.Run(6f);
+        Assert.Null(lab.Match.Chaos.Drone);
+    }
+
+    [Fact]
+    public void A_broken_ambulance_stops_the_ball()
+    {
+        var lab = new Lab();
+        lab.Start();
+        lab.Match.Chaos.Start(GagKind.Ambulance);
+        lab.Run(5f, () => lab.Match.Ambulance is { State: AmbulanceState.Broken });
+        var ambulance = lab.Match.Ambulance!;
+        lab.Match.LoseBall(new Vector2(500f, 0f));
+        lab.Match.Ball.Position = ambulance.Position - new Vector2(200f, 0f);
+        lab.Run(1f);
+
+        Assert.True(lab.Match.Ball.Position.X < ambulance.Position.X);
+    }
+
+    [Fact]
+    public void The_laser_finds_the_goalkeeper_closest_to_the_ball_or_a_cow()
+    {
+        var hits = 0;
+        for (var i = 0; i < 12; i++)
+        {
+            var lab = new Lab(MatchRules.Default with { Chaos = ChaosLevel.Serious });
+            var player = lab.Start();
+            lab.Give(player, new Vector2(800f, 400f));
+            for (var skip = 0; skip <= i; skip++)
+            {
+                lab.Match.Chaos.Start(GagKind.Laser);
+            }
+
+            lab.Run(1.2f);
+            var isDazzled = lab.Match.Team(Side.Right)[0].DazzledSeconds > 0f;
+            Assert.True(isDazzled || lab.Match.Cows.Any(cow => cow.OffendedSeconds > 0f));
+            Assert.Equal(0f, lab.Match.Team(Side.Left)[0].DazzledSeconds);
+            hits += isDazzled ? 1 : 0;
+        }
+
+        Assert.InRange(hits, 1, 12);
     }
 
     [Fact]

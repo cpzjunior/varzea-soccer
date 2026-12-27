@@ -88,6 +88,7 @@ public class LocalizationTests
         keys.AddRange(Enum.GetValues<Difficulty>().Select(d => $"difficulty.{d}"));
         keys.AddRange(Enum.GetValues<ThemeId>().Select(t => $"theme.{t}"));
         keys.AddRange(TeamCatalog.All.SelectMany(t => Enumerable.Range(0, Narrator.LinesPerTeam).Select(i => $"say.team.{t.Tag}.{i}")));
+        keys.AddRange(TeamCatalog.All.SelectMany(t => Enumerable.Range(0, Narrator.TauntsPerTeam).Select(i => $"taunt.{t.Tag}.{i}")));
         keys.AddRange(TeamCatalog.All.SelectMany(t => new[] { $"team.{t.Tag}.about", $"country.{t.Country}" }));
 
         var table = Table(LanguageCatalog.English.Code);

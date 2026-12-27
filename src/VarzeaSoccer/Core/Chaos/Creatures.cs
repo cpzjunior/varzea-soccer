@@ -45,6 +45,9 @@ public sealed class Dog
     /// <summary>Seconds since it arrived.</summary>
     public float Age { get; internal set; }
 
+    /// <summary>True when it only came because of a cat.</summary>
+    internal bool IsAfterCat { get; init; }
+
     /// <summary>Seconds it has been carrying the ball.</summary>
     internal float CarrySeconds { get; set; }
 }
@@ -60,6 +63,216 @@ public sealed class IceCreamSeller
 
     /// <summary>Velocity on the ground plane.</summary>
     public Vector2 Velocity { get; internal set; }
+}
+
+/// <summary>What an ambulance is doing.</summary>
+public enum AmbulanceState
+{
+    /// <summary>Rushing in, siren on.</summary>
+    Arriving,
+
+    /// <summary>Out of order, in the worst place.</summary>
+    Broken,
+
+    /// <summary>The engine changed its mind.</summary>
+    Leaving,
+}
+
+/// <summary>An ambulance that needs help.</summary>
+public sealed class Ambulance
+{
+    /// <summary>The body is a line this long to each side of the center...</summary>
+    public const float HalfLength = 32f;
+
+    /// <summary>...and this thick: long and thin, unlike a cow.</summary>
+    public const float Radius = 20f;
+
+    /// <summary>Center on the ground plane.</summary>
+    public Vector2 Position { get; internal set; }
+
+    /// <summary>Velocity on the ground plane.</summary>
+    public Vector2 Velocity { get; internal set; }
+
+    /// <summary>What it is doing.</summary>
+    public AmbulanceState State { get; internal set; }
+
+    /// <summary>Seconds in the current state.</summary>
+    public float StateSeconds { get; internal set; }
+
+    /// <summary>True if it points to the left.</summary>
+    public bool LooksLeft { get; internal init; }
+
+    /// <summary>Which fence it must be pushed to: -1 for the top one, 1 for the bottom one.</summary>
+    public float ExitSide => Position.Y < MiddleY ? -1f : 1f;
+
+    /// <summary>Half the height of the pitch.</summary>
+    internal float MiddleY { get; init; }
+
+    /// <summary>Where it breaks down.</summary>
+    internal Vector2 Target { get; init; }
+
+    /// <summary>When the engine starts again by itself.</summary>
+    internal float RepairSeconds { get; init; }
+
+    /// <summary>Closest point of the body axis to another point.</summary>
+    /// <param name="point">Any point.</param>
+    public Vector2 AxisPointNear(Vector2 point) =>
+        new(System.Math.Clamp(point.X, Position.X - HalfLength, Position.X + HalfLength), Position.Y);
+}
+
+/// <summary>A cat in a hurry.</summary>
+public sealed class Cat
+{
+    /// <summary>It meows from behind the fence this long before it appears.</summary>
+    public const float WarningSeconds = 0.5f;
+
+    /// <summary>Center on the ground plane.</summary>
+    public Vector2 Position { get; internal set; }
+
+    /// <summary>Velocity on the ground plane, once it starts running.</summary>
+    public Vector2 Velocity { get; internal init; }
+
+    /// <summary>Seconds since the meow.</summary>
+    public float Age { get; internal set; }
+
+    /// <summary>True if it already played with the ball.</summary>
+    internal bool HasTouchedBall { get; set; }
+}
+
+/// <summary>Somebody going home with the bread, by the shortest way.</summary>
+public sealed class Walker
+{
+    /// <summary>Body radius.</summary>
+    public const float Radius = 13f;
+
+    /// <summary>Center on the ground plane.</summary>
+    public Vector2 Position { get; internal set; }
+
+    /// <summary>Velocity on the ground plane.</summary>
+    public Vector2 Velocity { get; internal init; }
+}
+
+/// <summary>A drone with a banner.</summary>
+public sealed class Drone
+{
+    /// <summary>Height of the flight: only a high ball reaches it.</summary>
+    public const float Altitude = 84f;
+
+    /// <summary>Point of the ground under it.</summary>
+    public Vector2 Position { get; internal set; }
+
+    /// <summary>Velocity on the ground plane.</summary>
+    public Vector2 Velocity { get; internal set; }
+
+    /// <summary>Height above the ground.</summary>
+    public float Height { get; internal set; } = Altitude;
+
+    /// <summary>Fans who sent it.</summary>
+    public required Side From { get; init; }
+
+    /// <summary>True after a ball hit it.</summary>
+    public bool IsBroken { get; internal set; }
+
+    /// <summary>Upward speed while it falls.</summary>
+    internal float Climb { get; set; }
+
+    /// <summary>Seconds on the ground.</summary>
+    internal float WreckSeconds { get; set; }
+}
+
+/// <summary>What the bees are doing.</summary>
+public enum SwarmState
+{
+    /// <summary>Still at home, and home is falling.</summary>
+    Falling,
+
+    /// <summary>Behind somebody.</summary>
+    Chasing,
+
+    /// <summary>Tired of this neighborhood.</summary>
+    Leaving,
+}
+
+/// <summary>A beehive, and then its owners.</summary>
+public sealed class Swarm
+{
+    /// <summary>Center on the ground plane.</summary>
+    public Vector2 Position { get; internal set; }
+
+    /// <summary>Height above the ground.</summary>
+    public float Height { get; internal set; }
+
+    /// <summary>Where the hive falls, and stays.</summary>
+    public required Vector2 Hive { get; init; }
+
+    /// <summary>What they are doing.</summary>
+    public SwarmState State { get; internal set; }
+
+    /// <summary>Who runs in front of them, or null.</summary>
+    public Footballer? Victim { get; internal set; }
+
+    /// <summary>People already chased.</summary>
+    internal int VictimCount { get; set; }
+
+    /// <summary>Seconds in the current state.</summary>
+    internal float StateSeconds { get; set; }
+}
+
+/// <summary>What the fan on the pitch is doing.</summary>
+public enum InvaderState
+{
+    /// <summary>Running to the post.</summary>
+    Arriving,
+
+    /// <summary>In the air, between the ball and history.</summary>
+    Diving,
+
+    /// <summary>On the ground, reviewing his life.</summary>
+    Down,
+
+    /// <summary>Running home, before somebody asks for his name.</summary>
+    Fleeing,
+}
+
+/// <summary>A fan who could not watch his team concede.</summary>
+public sealed class Invader
+{
+    /// <summary>Center on the ground plane.</summary>
+    public Vector2 Position { get; internal set; }
+
+    /// <summary>Velocity on the ground plane.</summary>
+    public Vector2 Velocity { get; internal set; }
+
+    /// <summary>His team.</summary>
+    public required Side Side { get; init; }
+
+    /// <summary>What he is doing.</summary>
+    public InvaderState State { get; internal set; }
+
+    /// <summary>Seconds in the current state.</summary>
+    public float StateSeconds { get; internal set; }
+
+    /// <summary>Decided when he jumps the fence: some people have the courage but not the talent.</summary>
+    internal bool IsGifted { get; init; }
+}
+
+/// <summary>A green dot looking for a face.</summary>
+public sealed class Laser
+{
+    /// <summary>Seconds the dot wanders before it finds its target.</summary>
+    public const float SearchSeconds = 0.9f;
+
+    /// <summary>The goalkeeper it annoys, or null when it missed.</summary>
+    public Footballer? Keeper { get; internal init; }
+
+    /// <summary>The cow it found instead, or null.</summary>
+    public Cow? Cow { get; internal init; }
+
+    /// <summary>Fans behind it.</summary>
+    public required Side From { get; init; }
+
+    /// <summary>Seconds since it was turned on.</summary>
+    public float Age { get; internal set; }
 }
 
 /// <summary>What a <see cref="FlyingThing"/> is.</summary>

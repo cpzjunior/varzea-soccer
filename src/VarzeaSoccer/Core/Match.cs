@@ -188,6 +188,9 @@ public sealed class Match : IMatchView
     /// <inheritdoc />
     public IReadOnlyList<Cow> Cows => _cows;
 
+    /// <inheritdoc />
+    public Ambulance? Ambulance => Chaos.Ambulance;
+
     /// <summary>Gags, and the creatures they bring.</summary>
     public ChaosDirector Chaos { get; }
 
@@ -509,7 +512,8 @@ public sealed class Match : IMatchView
         }
 
         // Whoever believed a dribble keeps going to where the ball is not.
-        var move = player.FooledSeconds > 0f ? player.Facing * 0.7f : command.Move;
+        // And nobody argues with bees.
+        var move = player.StungSeconds > 0f ? player.PanicMove : player.FooledSeconds > 0f ? player.Facing * 0.7f : command.Move;
         if (move.LengthSquared() > 1f)
         {
             move = Vector2.Normalize(move);
@@ -524,6 +528,7 @@ public sealed class Match : IMatchView
 
         speed *= player.BootlessSeconds > 0f ? 0.72f : 1f;
         speed *= player.WrappedSeconds > 0f ? 0.55f : 1f;
+        speed *= player.StungSeconds > 0f ? 1.15f : 1f;
         speed *= player.BittenSeconds > 0f ? 0.65f : 1f;
         speed *= player.SnackSeconds > 0f ? 0f : 1f;
         speed *= player.BoostSeconds > 0f ? 1.3f : 1f;
@@ -584,7 +589,7 @@ public sealed class Match : IMatchView
                     if (hadBall)
                     {
                         // The ball follows the tackle, so the tackler's team tends to get it.
-                        LoseBall(slider.Facing * 190f, climb: 70f);
+                        LoseBall(ClearanceOf(slider) * 190f, climb: 70f);
                     }
                 }
             }
@@ -602,10 +607,26 @@ public sealed class Match : IMatchView
 
                 Ball.LastTouch = slider.Side;
                 Ball.LastKicker = slider;
-                LoseBall(slider.Facing * 420f, climb: 60f);
+                LoseBall(ClearanceOf(slider) * 420f, climb: 60f);
                 _events.Publish(new BallKicked(slider, 0.4f, IsShot: false));
             }
         }
+    }
+
+    /// <summary>
+    /// Where a slide sends the ball: ahead, unless ahead is their own goal. Then it goes to the
+    /// closest side, as any defender would swear was the idea.
+    /// </summary>
+    private Vector2 ClearanceOf(Footballer slider)
+    {
+        var attack = slider.Side.Attack();
+        if (slider.Facing.X * attack >= -0.2f)
+        {
+            return slider.Facing;
+        }
+
+        var side = slider.Position.Y < Rules.Pitch.Height / 2f ? -1f : 1f;
+        return Vector2.Normalize(new Vector2(attack * 0.35f, side));
     }
 
     /// <summary>An opponent who leans on the carrier long enough takes the ball.</summary>
@@ -1199,13 +1220,13 @@ public sealed class Match : IMatchView
         return false;
     }
 
-    /// <summary>Bounces the ball off the cows, and off what is left of a pig.</summary>
+    /// <summary>Bounces the ball off the cows, the ambulance, and what is left of a pig.</summary>
     private void HitCows()
     {
-        if (Ball.Height < 20f && Chaos.IsSolidAt(Ball.Position, out var thing))
+        if (Ball.Height < 20f && Chaos.SolidAt(Ball.Position) is { } solid)
         {
-            var side = SafeNormalize(Ball.Position - thing!.Position, Vector2.UnitY);
-            Ball.Position = thing.Position + side * (FlyingThing.SolidRadius + Ball.Radius);
+            var side = SafeNormalize(Ball.Position - solid.Center, Vector2.UnitY);
+            Ball.Position = solid.Center + side * (solid.Radius + Ball.Radius);
             var speed = Vector2.Dot(Ball.Velocity, side);
             if (speed < 0f)
             {
@@ -1256,7 +1277,8 @@ public sealed class Match : IMatchView
                 continue;
             }
 
-            if (player.IsKeeper && Ball.LastTouch != player.Side)
+            // Theirs or ours, it is not going in.
+            if (player.IsKeeper && Ball.LastKicker != player)
             {
                 return Save(player);
             }
@@ -1284,6 +1306,12 @@ public sealed class Match : IMatchView
     /// <returns>True if they kept it.</returns>
     private bool Save(Footballer keeper)
     {
+        if (IsBackPassTo(keeper))
+        {
+            Clear(keeper);
+            return false;
+        }
+
         var isPhone = keeper.PhoneSeconds > 0f;
         if (Ball.Speed <= HoldSpeed && !isPhone)
         {
@@ -1321,8 +1349,29 @@ public sealed class Match : IMatchView
 
         if (closest is not null && (!Ball.IsShot || Ball.Speed < KnockdownSpeed))
         {
-            GiveBall(closest);
+            if (IsBackPassTo(closest))
+            {
+                Clear(closest);
+            }
+            else
+            {
+                GiveBall(closest);
+            }
         }
+    }
+
+    /// <summary>
+    /// The only rule that anybody remembers: a goalkeeper cannot hold a ball that comes from a
+    /// teammate, on purpose or not. There is no referee to ask.
+    /// </summary>
+    private bool IsBackPassTo(Footballer player) =>
+        player.IsKeeper && Ball.LastTouch == player.Side && Ball.LastKicker is { IsKeeper: false };
+
+    /// <summary>Hits the ball away, forward and high, to whoever wants it.</summary>
+    private void Clear(Footballer keeper)
+    {
+        var direction = Vector2.Normalize(new Vector2(keeper.Side.Attack(), Range(-0.55f, 0.55f)));
+        Kick(keeper, direction * Range(430f, 540f), climb: Range(170f, 220f), isShot: false, power: 0.7f);
     }
 
     /// <summary>Counts a goal.</summary>

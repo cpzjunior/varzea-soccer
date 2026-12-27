@@ -89,6 +89,39 @@ public enum Topic
     /// <summary>The watermelon is gone too.</summary>
     Watermelon,
 
+    /// <summary>Warning: an ambulance is coming.</summary>
+    AmbulanceWarning,
+
+    /// <summary>The ambulance needs an ambulance.</summary>
+    Ambulance,
+
+    /// <summary>A laser in the eyes of somebody.</summary>
+    Laser,
+
+    /// <summary>A drone with a banner.</summary>
+    Drone,
+
+    /// <summary>A drone without a future.</summary>
+    DroneDown,
+
+    /// <summary>Somebody crossing the pitch with the bread.</summary>
+    Shortcut,
+
+    /// <summary>A cat.</summary>
+    Cat,
+
+    /// <summary>Warning: something buzzes up there.</summary>
+    BeesWarning,
+
+    /// <summary>The bees are here.</summary>
+    Bees,
+
+    /// <summary>A fan saved a goal.</summary>
+    InvaderSave,
+
+    /// <summary>A fan tried to.</summary>
+    InvaderMiss,
+
     /// <summary>A wooden flip-flop.</summary>
     Clog,
 
@@ -170,6 +203,9 @@ public sealed class Narrator
     /// <summary>Jokes about each team: <c>say.team.TAG.0</c> to <c>say.team.TAG.2</c>.</summary>
     public const int LinesPerTeam = 3;
 
+    /// <summary>What the fans write about each team: <c>taunt.TAG.0</c> to <c>taunt.TAG.2</c>.</summary>
+    public const int TauntsPerTeam = 3;
+
     private const float ReadSeconds = 4.2f;
     private const float SilenceSeconds = 6f;
 
@@ -208,8 +244,9 @@ public sealed class Narrator
         Topic.Goal => 14,
         Topic.Save or Topic.CowHit => 12,
         Topic.Face => 10,
-        Topic.StampedeWarning or Topic.Stampede or Topic.PoppedBallWarning or Topic.PoppedBall or Topic.Watermelon => 6,
-        Topic.Cut or Topic.Trip or Topic.Dummy => 4,
+        Topic.StampedeWarning or Topic.Stampede or Topic.PoppedBallWarning or Topic.PoppedBall or Topic.Watermelon
+            or Topic.AmbulanceWarning or Topic.Ambulance or Topic.BeesWarning or Topic.Bees or Topic.InvaderSave => 6,
+        Topic.Cut or Topic.Trip or Topic.Dummy or Topic.DroneDown or Topic.InvaderMiss => 4,
         >= Topic.Clog and <= Topic.Cup => 4,
         _ => 8,
     };

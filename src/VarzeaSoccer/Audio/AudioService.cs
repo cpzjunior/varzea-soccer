@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework.Audio;
 using VarzeaSoccer.Settings;
 
@@ -56,6 +57,24 @@ public enum SoundCue
     /// <summary>Something big is coming.</summary>
     Warning,
 
+    /// <summary>An ambulance in a hurry.</summary>
+    Siren,
+
+    /// <summary>A siren and an engine giving up together.</summary>
+    Breakdown,
+
+    /// <summary>A laser finds a face.</summary>
+    Laser,
+
+    /// <summary>A hen, offended.</summary>
+    Cluck,
+
+    /// <summary>Bees, or a drone: from far away it is the same problem.</summary>
+    Buzz,
+
+    /// <summary>A cat, late for something.</summary>
+    Meow,
+
     /// <summary>A rocket goes up.</summary>
     Rocket,
 
@@ -105,6 +124,24 @@ public sealed class AudioService : IDisposable
             Add(SoundCue.Splat, ToneGenerator.GenerateNoise(0.55f, 480f, 0.01f, 0.5f));
             Add(SoundCue.Pop, ToneGenerator.Generate(900f, 60f, 0.11f, Waveform.Square, 0.4f));
             Add(SoundCue.Warning, ToneGenerator.Generate(150f, 120f, 0.8f, Waveform.Square, 0.2f));
+            Add(SoundCue.Siren, Join(
+                ToneGenerator.Generate(740f, 740f, 0.26f, Waveform.Square, 0.17f), ToneGenerator.Generate(560f, 560f, 0.26f, Waveform.Square, 0.17f),
+                ToneGenerator.Generate(740f, 740f, 0.26f, Waveform.Square, 0.17f), ToneGenerator.Generate(560f, 560f, 0.26f, Waveform.Square, 0.17f)));
+            Add(SoundCue.Breakdown, Join(
+                ToneGenerator.Generate(700f, 90f, 0.9f, Waveform.Square, 0.17f),
+                ToneGenerator.GenerateNoise(0.14f, 500f, 0.004f, 0.5f), ToneGenerator.Generate(95f, 60f, 0.12f, Waveform.Square, 0.24f),
+                ToneGenerator.GenerateNoise(0.14f, 420f, 0.004f, 0.5f), ToneGenerator.Generate(80f, 45f, 0.2f, Waveform.Square, 0.24f),
+                ToneGenerator.GenerateNoise(0.6f, 1500f, 0.02f, 0.22f)));
+            Add(SoundCue.Laser, Join(
+                ToneGenerator.Generate(2400f, 900f, 0.13f, Waveform.Square, 0.1f), ToneGenerator.Generate(2400f, 900f, 0.13f, Waveform.Square, 0.1f)));
+            Add(SoundCue.Cluck, Join(
+                ToneGenerator.Generate(620f, 820f, 0.07f, Waveform.Square, 0.18f), ToneGenerator.Generate(600f, 800f, 0.07f, Waveform.Square, 0.18f),
+                ToneGenerator.Generate(620f, 820f, 0.07f, Waveform.Square, 0.18f), ToneGenerator.Generate(780f, 1350f, 0.26f, Waveform.Square, 0.2f)));
+            Add(SoundCue.Buzz, Join(
+                ToneGenerator.Generate(205f, 235f, 0.3f, Waveform.Square, 0.15f), ToneGenerator.Generate(235f, 200f, 0.3f, Waveform.Square, 0.15f),
+                ToneGenerator.Generate(210f, 245f, 0.5f, Waveform.Square, 0.15f)));
+            Add(SoundCue.Meow, Join(
+                ToneGenerator.Generate(620f, 980f, 0.16f, Waveform.Triangle, 0.5f), ToneGenerator.Generate(980f, 560f, 0.42f, Waveform.Triangle, 0.5f)));
             Add(SoundCue.Rocket, ToneGenerator.Generate(700f, 2100f, 0.5f, Waveform.Triangle, 0.1f));
             Add(SoundCue.Bang, ToneGenerator.GenerateNoise(0.32f, 1800f, 0.002f, 0.3f));
             Add(SoundCue.Cheer, ToneGenerator.GenerateNoise(3f, 1100f, 0.35f, 0.34f));
@@ -156,6 +193,9 @@ public sealed class AudioService : IDisposable
 
         _effects.Clear();
     }
+
+    /// <summary>Puts sounds one after the other.</summary>
+    private static byte[] Join(params byte[][] parts) => parts.SelectMany(part => part).ToArray();
 
     /// <summary>Wraps PCM bytes into a MonoGame sound.</summary>
     private void Add(SoundCue cue, byte[] pcm) =>

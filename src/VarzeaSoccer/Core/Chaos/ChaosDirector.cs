@@ -33,7 +33,8 @@ public sealed class ChaosDirector
 
     private static readonly GagKind[] SmallGags =
     {
-        GagKind.FlyingBoot, GagKind.KeeperPhone, GagKind.DogThief, GagKind.IceCream, GagKind.Slipper,
+        GagKind.FlyingBoot, GagKind.KeeperPhone, GagKind.DogThief, GagKind.IceCream, GagKind.Slipper, GagKind.Laser,
+        GagKind.Drone, GagKind.Shortcut, GagKind.Cat,
     };
 
     /// <summary>What fans bring from home.</summary>
@@ -49,12 +50,31 @@ public sealed class ChaosDirector
     /// <summary>Whoever is this close to where something falls is hit by it.</summary>
     private const float HitRadius = Footballer.Radius + 21f;
 
+    private const float DazzleSeconds = 4f;
+
+    private const float AmbulanceSpeed = 250f;
+
+    /// <summary>What one person can push, in units per second. Four of them are almost an engine.</summary>
+    private const float PushSpeed = 34f;
+
+    /// <summary>Chance of a fan jumping the fence for a shot that is going in. Once per match.</summary>
+    private const double InvasionChance = 0.2;
+
+    /// <summary>Two of three fans have talent.</summary>
+    private const double GiftedChance = 2.0 / 3.0;
+
+    private const float CatSpeed = 340f;
+
+    private const float BeeSpeed = 205f;
+    private const float StungSeconds = 6f;
+    private const float HiveFallSeconds = 1.2f;
+
     private const float PopcornRadius = 58f;
     private const float ScareRadius = 90f;
     private const float PuddleRadius = 24f;
     private const float HenSpeed = 150f;
 
-    private static readonly GagKind[] BigGags = { GagKind.Stampede, GagKind.PoppedBall };
+    private static readonly GagKind[] BigGags = { GagKind.Stampede, GagKind.PoppedBall, GagKind.Ambulance, GagKind.Bees };
 
     private readonly Match _match;
     private readonly IEventBus _events;
@@ -71,6 +91,7 @@ public sealed class ChaosDirector
     private float _warningLeft;
     private float _substituteLeft;
     private bool _bootIsLoose;
+    private bool _hasInvaded;
     private GagKind? _announced;
     private GagKind? _lastBig;
 
@@ -100,6 +121,27 @@ public sealed class ChaosDirector
 
     /// <summary>The ice cream seller, or null.</summary>
     public IceCreamSeller? Seller { get; private set; }
+
+    /// <summary>The ambulance, or null.</summary>
+    public Ambulance? Ambulance { get; private set; }
+
+    /// <summary>The cat, or null.</summary>
+    public Cat? Cat { get; private set; }
+
+    /// <summary>Whoever takes the shortcut, or null.</summary>
+    public Walker? Walker { get; private set; }
+
+    /// <summary>The drone, or null.</summary>
+    public Drone? Drone { get; private set; }
+
+    /// <summary>The bees, or null.</summary>
+    public Swarm? Swarm { get; private set; }
+
+    /// <summary>The fan on the pitch, or null.</summary>
+    public Invader? Invader { get; private set; }
+
+    /// <summary>The laser of a fan, or null.</summary>
+    public Laser? Laser { get; private set; }
 
     /// <summary>Boots and flip-flops in the air or on the ground.</summary>
     public IReadOnlyList<FlyingThing> Flying => _flying;
@@ -216,6 +258,32 @@ public sealed class ChaosDirector
                 position = ThrowSlipper();
                 break;
 
+            case GagKind.Laser:
+                position = TurnLaserOn();
+                break;
+
+            case GagKind.Ambulance:
+                position = CallAmbulance();
+                break;
+
+            case GagKind.Drone:
+                position = LaunchDrone();
+                break;
+
+            case GagKind.Shortcut:
+                position = TakeShortcut();
+                break;
+
+            case GagKind.Cat:
+                position = ReleaseCat();
+                break;
+
+            case GagKind.Bees:
+                var landing = pitch.Clamp(_match.Ball.Position, 90f);
+                Swarm = new Swarm { Hive = landing, Position = landing, Height = 380f };
+                position = landing;
+                break;
+
             case GagKind.Stampede:
                 StartStampede();
                 break;
@@ -234,6 +302,7 @@ public sealed class ChaosDirector
     /// <param name="velocity">Velocity of the ball.</param>
     internal void OnKick(Footballer player, Vector2 velocity)
     {
+        TemptFan(player);
         if (!_bootIsLoose || player.IsKeeper)
         {
             return;
@@ -272,14 +341,24 @@ public sealed class ChaosDirector
         _events.Publish(new ThingThrown(kind, landing));
     }
 
-    /// <summary>True if a ball at a point touches something solid that fans threw.</summary>
+    /// <summary>Something solid that a ball at a point touches, or null.</summary>
     /// <param name="point">Center of the ball.</param>
-    /// <param name="thing">What it touches.</param>
-    internal bool IsSolidAt(Vector2 point, out FlyingThing? thing)
+    /// <returns>The circle to bounce off.</returns>
+    internal (Vector2 Center, float Radius)? SolidAt(Vector2 point)
     {
-        thing = _flying.FirstOrDefault(other => other is { HasLanded: true, Kind: FlyingKind.PigHead }
+        if (Ambulance is { } ambulance && Vector2.Distance(ambulance.AxisPointNear(point), point) < Ambulance.Radius + Ball.Radius)
+        {
+            return (ambulance.AxisPointNear(point), Ambulance.Radius);
+        }
+
+        if (Walker is { } walker && Vector2.Distance(walker.Position, point) < Walker.Radius + Ball.Radius)
+        {
+            return (walker.Position, Walker.Radius);
+        }
+
+        var thing = _flying.FirstOrDefault(other => other is { HasLanded: true, Kind: FlyingKind.PigHead }
             && Vector2.Distance(other.Position, point) < FlyingThing.SolidRadius + Ball.Radius);
-        return thing is not null;
+        return thing is null ? null : (thing.Position, FlyingThing.SolidRadius);
     }
 
     /// <summary>
@@ -310,6 +389,13 @@ public sealed class ChaosDirector
     {
         Dog = null;
         Seller = null;
+        Ambulance = null;
+        Laser = null;
+        Cat = null;
+        Walker = null;
+        Drone = null;
+        Swarm = null;
+        Invader = null;
         _flying.Clear();
         _match.CowList.RemoveAll(cow => cow.IsRunning);
     }
@@ -321,6 +407,13 @@ public sealed class ChaosDirector
         MoveCows(deltaSeconds);
         MoveDog(deltaSeconds);
         MoveSeller(deltaSeconds);
+        MoveAmbulance(deltaSeconds);
+        MoveLaser(deltaSeconds);
+        MoveCat(deltaSeconds);
+        MoveWalker(deltaSeconds);
+        MoveDrone(deltaSeconds);
+        MoveSwarm(deltaSeconds);
+        MoveInvader(deltaSeconds);
         MoveFlying(deltaSeconds);
     }
 
@@ -361,6 +454,10 @@ public sealed class ChaosDirector
             .Where(gag => !_recent.Contains(gag))
             .Where(gag => gag != GagKind.DogThief || Dog is null)
             .Where(gag => gag != GagKind.IceCream || Seller is null)
+            .Where(gag => gag != GagKind.Laser || Laser is null)
+            .Where(gag => gag != GagKind.Drone || Drone is null)
+            .Where(gag => gag != GagKind.Shortcut || Walker is null)
+            .Where(gag => gag != GagKind.Cat || (Cat is null && !_match.CowList.Any(cow => cow.IsRunning) && !_flying.Any(thing => thing.Kind == FlyingKind.Hen)))
             .Where(gag => gag != GagKind.FlyingBoot || !_bootIsLoose)
             .ToArray();
         return options.Length > 0 ? options[_random.Next(options.Length)] : GagKind.Slipper;
@@ -388,6 +485,36 @@ public sealed class ChaosDirector
                 LooksLeft = _random.Next(2) == 0,
             });
         }
+    }
+
+    /// <summary>
+    /// Annoys the goalkeeper with more to do. One of four times the fan finds a cow instead, and
+    /// the cow does not forget.
+    /// </summary>
+    private Vector2 TurnLaserOn()
+    {
+        var side = _match.Ball.Position.X < _match.Rules.Pitch.Width / 2f ? Side.Left : Side.Right;
+        var cow = _random.Next(4) == 0 ? _match.CowList.FirstOrDefault(other => !other.IsRunning) : null;
+        var keeper = _match.Team(side)[0];
+        Laser = new Laser { From = side.Opponent(), Cow = cow, Keeper = cow is null ? keeper : null };
+        return cow?.Position ?? keeper.Position;
+    }
+
+    /// <summary>It comes through the fence at an angle and aims for the middle, never for a goal.</summary>
+    private Vector2 CallAmbulance()
+    {
+        var pitch = _match.Rules.Pitch;
+        var isGoingLeft = _random.Next(2) == 0;
+        var target = pitch.Center + new Vector2(Range(-90f, 90f), Range(-70f, 70f));
+        Ambulance = new Ambulance
+        {
+            Position = new Vector2(target.X + (isGoingLeft ? 300f : -300f), _random.Next(2) == 0 ? -50f : pitch.Height + 50f),
+            Target = target,
+            LooksLeft = isGoingLeft,
+            MiddleY = pitch.Height / 2f,
+            RepairSeconds = _random.Next(3) == 0 ? Range(3f, 5f) : 12f,
+        };
+        return Ambulance.Position;
     }
 
     /// <summary>Aims a flip-flop at somebody standing near the ball.</summary>
@@ -471,6 +598,19 @@ public sealed class ChaosDirector
 
         var pitch = _match.Rules.Pitch;
         dog.Age += deltaSeconds;
+        if (dog.IsAfterCat)
+        {
+            // Balls are for later.
+            dog.Position += dog.Velocity * deltaSeconds;
+            KnockOver(dog.Position, dog.Velocity);
+            if (dog.Position.Y * MathF.Sign(dog.Velocity.Y) > (dog.Velocity.Y > 0f ? pitch.Height : 0f) + 60f)
+            {
+                Dog = null;
+            }
+
+            return;
+        }
+
         if (dog.HasBall)
         {
             dog.CarrySeconds += deltaSeconds;
@@ -555,6 +695,495 @@ public sealed class ChaosDirector
         if (seller.Position.Y < -40f || seller.Position.Y > _match.Rules.Pitch.Height + 40f)
         {
             Seller = null;
+        }
+    }
+
+    /// <summary>
+    /// A drone shows the banner of one team to the other. It flies from fence to fence, the short
+    /// way, over the half without the ball: a joke that hides the match is not a joke.
+    /// </summary>
+    private Vector2 LaunchDrone()
+    {
+        var from = _random.Next(2) == 0 ? Side.Left : Side.Right;
+        var fromTop = _random.Next(2) == 0;
+        var pitch = _match.Rules.Pitch;
+        Drone = new Drone
+        {
+            From = from,
+            Position = new Vector2(pitch.Width * (_match.Ball.Position.X < pitch.Width / 2f ? Range(0.68f, 0.8f) : Range(0.2f, 0.32f)), fromTop ? -20f : pitch.Height + 130f),
+            Velocity = new Vector2(0f, fromTop ? 150f : -150f),
+        };
+        return Drone.Position;
+    }
+
+    /// <summary>Straight across, from one fence to the other. It saves four minutes.</summary>
+    private Vector2 TakeShortcut()
+    {
+        var pitch = _match.Rules.Pitch;
+        var fromTop = _random.Next(2) == 0;
+        Walker = new Walker
+        {
+            Position = new Vector2(pitch.Width * Range(0.28f, 0.72f), fromTop ? -20f : pitch.Height + 20f),
+            Velocity = new Vector2(Range(-12f, 12f), fromTop ? 58f : -58f),
+        };
+        return Walker.Position;
+    }
+
+    /// <summary>The cat crosses near the ball, where people are. Sometimes the dog explains why.</summary>
+    private Vector2 ReleaseCat()
+    {
+        var pitch = _match.Rules.Pitch;
+        var fromTop = _random.Next(2) == 0;
+        var middle = Math.Clamp(_match.Ball.Position.X, pitch.Width * 0.22f, pitch.Width * 0.78f);
+        var lean = Range(-110f, 110f);
+        var start = new Vector2(middle - lean, fromTop ? -30f : pitch.Height + 30f);
+        var end = new Vector2(middle + lean, fromTop ? pitch.Height + 30f : -30f);
+        var velocity = Match.SafeNormalize(end - start, Vector2.UnitY) * CatSpeed;
+        Cat = new Cat { Position = start, Velocity = velocity };
+        if (Dog is null && _random.Next(3) == 0)
+        {
+            Dog = new Dog { IsAfterCat = true, Position = start - velocity * (Cat.WarningSeconds + 0.35f), Velocity = velocity };
+        }
+
+        return start;
+    }
+
+    /// <summary>A shot that is going in may be too much for somebody behind the fence.</summary>
+    private void TemptFan(Footballer shooter)
+    {
+        var ball = _match.Ball;
+        if (_hasInvaded || _plan.ThrowSeconds <= 0f || Invader is not null || !ball.IsShot || _random.NextDouble() >= InvasionChance)
+        {
+            return;
+        }
+
+        Invade(shooter.Side.Opponent(), _random.NextDouble() < GiftedChance);
+    }
+
+    /// <summary>Jumps the fence, if the ball is really going in.</summary>
+    /// <param name="side">Team of the fan.</param>
+    /// <param name="isGifted">True to save it.</param>
+    internal void Invade(Side side, bool isGifted)
+    {
+        var pitch = _match.Rules.Pitch;
+        var goal = pitch.GoalOf(side);
+        if (CrossingOf(goal.X) is not { Seconds: < 1.1f } crossing || !pitch.IsInMouth(crossing.Y, Ball.Radius))
+        {
+            return;
+        }
+
+        _hasInvaded = true;
+        var post = crossing.Y < goal.Y ? -1f : 1f;
+        Invader = new Invader
+        {
+            Side = side,
+            IsGifted = isGifted,
+            Position = goal + new Vector2(side.Attack() * 26f, post * (pitch.GoalWidth / 2f + 110f)),
+            Velocity = new Vector2(0f, -post * 240f),
+        };
+    }
+
+    /// <summary>When and where the ball crosses a vertical line, or null if it goes away from it.</summary>
+    private (float Seconds, float Y)? CrossingOf(float x)
+    {
+        var ball = _match.Ball;
+        var seconds = MathF.Abs(ball.Velocity.X) < 1f ? -1f : (x - ball.Position.X) / ball.Velocity.X;
+        return seconds < 0f ? null : (seconds, ball.Position.Y + ball.Velocity.Y * seconds);
+    }
+
+    /// <summary>He waits by the post for the last moment, because it looks better.</summary>
+    private void MoveInvader(float deltaSeconds)
+    {
+        if (Invader is not { } invader)
+        {
+            return;
+        }
+
+        var pitch = _match.Rules.Pitch;
+        var goal = pitch.GoalOf(invader.Side);
+        var ball = _match.Ball;
+        invader.StateSeconds += deltaSeconds;
+        invader.Position += invader.Velocity * deltaSeconds;
+        switch (invader.State)
+        {
+            case InvaderState.Arriving:
+                if (MathF.Abs(invader.Position.Y - goal.Y) < pitch.GoalWidth / 2f + 12f)
+                {
+                    invader.Velocity = Vector2.Zero;
+                }
+
+                var isLastMoment = _match.Carrier is null && MathF.Abs(ball.Position.X - goal.X) < 58f && ball.Height < Pitch.CrossbarHeight
+                    && CrossingOf(goal.X) is { } crossing && pitch.IsInMouth(crossing.Y) && ball.Speed > 200f;
+                if (isLastMoment && _match.Phase == MatchPhase.Playing)
+                {
+                    Dive(invader, ball);
+                }
+                else if (invader.StateSeconds > 1.4f || _match.Phase != MatchPhase.Playing)
+                {
+                    Flee(invader);
+                }
+
+                break;
+
+            case InvaderState.Diving when invader.StateSeconds > 0.16f:
+                invader.State = InvaderState.Down;
+                invader.StateSeconds = 0f;
+                invader.Velocity = Vector2.Zero;
+                break;
+
+            case InvaderState.Down when invader.StateSeconds > 0.8f:
+                Flee(invader);
+                break;
+
+            case InvaderState.Fleeing when invader.Position.Y < -40f || invader.Position.Y > pitch.Height + 40f:
+                Invader = null;
+                break;
+        }
+    }
+
+    /// <summary>The jump. With talent, the ball comes back; without it, only he does.</summary>
+    private void Dive(Invader invader, Ball ball)
+    {
+        var target = invader.IsGifted ? ball.Position : ball.Position + new Vector2(invader.Side.Attack() * 34f, 0f);
+        invader.State = InvaderState.Diving;
+        invader.StateSeconds = 0f;
+        invader.Velocity = (target - invader.Position) / 0.16f;
+        if (invader.IsGifted)
+        {
+            var speed = ball.Speed;
+            _match.LoseBall(new Vector2(invader.Side.Attack() * speed * 0.5f, Range(-150f, 150f)), climb: 130f);
+            ball.LastTouch = null;
+            ball.LastKicker = null;
+        }
+
+        _events.Publish(new InvaderDived(invader.Side, invader.Position, invader.IsGifted));
+    }
+
+    /// <summary>Runs to the closest fence.</summary>
+    private void Flee(Invader invader)
+    {
+        invader.State = InvaderState.Fleeing;
+        invader.StateSeconds = 0f;
+        invader.Velocity = new Vector2(invader.Side.Attack() * 60f, invader.Position.Y < _match.Rules.Pitch.Height / 2f ? -250f : 250f);
+    }
+
+    /// <summary>Everybody in front of something small and fast goes over it.</summary>
+    private void KnockOver(Vector2 position, Vector2 velocity)
+    {
+        foreach (var player in PeopleNear(position, Footballer.Radius + 9f))
+        {
+            _match.KnockDown(player, velocity * 0.35f, FallCause.Cat);
+        }
+    }
+
+    /// <summary>In a straight line, from fence to fence.</summary>
+    private void MoveCat(float deltaSeconds)
+    {
+        if (Cat is not { } cat)
+        {
+            return;
+        }
+
+        cat.Age += deltaSeconds;
+        if (cat.Age < Cat.WarningSeconds)
+        {
+            return;
+        }
+
+        cat.Position += cat.Velocity * deltaSeconds;
+        KnockOver(cat.Position, cat.Velocity);
+        var ball = _match.Ball;
+        if (!cat.HasTouchedBall && _match.Carrier is null && !IsDogCarrying && ball.Height < 16f && Vector2.Distance(ball.Position, cat.Position) < 20f)
+        {
+            // From fence to fence, so never towards a goal.
+            cat.HasTouchedBall = true;
+            _match.LoseBall(cat.Velocity * 0.9f, climb: 60f);
+        }
+
+        var pitch = _match.Rules.Pitch;
+        if (cat.Velocity.Y > 0f ? cat.Position.Y > pitch.Height + 40f : cat.Position.Y < -40f)
+        {
+            Cat = null;
+        }
+    }
+
+    /// <summary>Walks. Whoever runs into him falls; he is thinking about dinner.</summary>
+    private void MoveWalker(float deltaSeconds)
+    {
+        if (Walker is not { } walker)
+        {
+            return;
+        }
+
+        walker.Position += walker.Velocity * deltaSeconds;
+        foreach (var player in _match.Everybody.Where(player => player.State != BodyState.Tumbling))
+        {
+            var delta = player.Position - walker.Position;
+            var overlap = Footballer.Radius + Walker.Radius - delta.Length();
+            if (overlap <= 0f)
+            {
+                continue;
+            }
+
+            var away = Match.SafeNormalize(delta, Vector2.UnitX);
+            if (!player.IsKeeper && player.Velocity.Length() > 120f && Vector2.Dot(player.Velocity, away) < -60f)
+            {
+                _match.KnockDown(player, away * 130f, FallCause.Walker);
+            }
+
+            player.Position = _match.Rules.Pitch.Clamp(player.Position + away * overlap, Footballer.Radius);
+        }
+
+        if (walker.Velocity.Y > 0f ? walker.Position.Y > _match.Rules.Pitch.Height + 40f : walker.Position.Y < -40f)
+        {
+            Walker = null;
+        }
+    }
+
+    /// <summary>Flies over everybody until a high ball disagrees with the banner.</summary>
+    private void MoveDrone(float deltaSeconds)
+    {
+        if (Drone is not { } drone)
+        {
+            return;
+        }
+
+        var ball = _match.Ball;
+        drone.Position += drone.Velocity * deltaSeconds;
+        if (!drone.IsBroken)
+        {
+            if (_match.Carrier is null && MathF.Abs(ball.Height - drone.Height) < 52f && Vector2.Distance(ball.Position, drone.Position) < 64f)
+            {
+                drone.IsBroken = true;
+                drone.Velocity = ball.Velocity * 0.12f;
+                _match.LoseBall(ball.Velocity * 0.4f);
+                _events.Publish(new DroneShotDown(drone.Position));
+            }
+        }
+        else if (drone.WreckSeconds <= 0f)
+        {
+            drone.Climb -= Match.Gravity * deltaSeconds;
+            drone.Height += drone.Climb * deltaSeconds;
+            if (drone.Height <= 0f)
+            {
+                drone.Height = 0f;
+                drone.Velocity = Vector2.Zero;
+                drone.WreckSeconds = deltaSeconds;
+                foreach (var player in PeopleNear(drone.Position, 62f))
+                {
+                    player.WrappedSeconds = 4f;
+                }
+            }
+        }
+        else
+        {
+            drone.WreckSeconds += deltaSeconds;
+        }
+
+        var pitch = _match.Rules.Pitch;
+        var isGone = !drone.IsBroken && (drone.Velocity.Y > 0f ? drone.Position.Y > pitch.Height + 130f : drone.Position.Y < -20f);
+        if (isGone || drone.WreckSeconds > 4f)
+        {
+            Drone = null;
+        }
+    }
+
+    /// <summary>Home falls, somebody pays, somebody else pays too, and they leave.</summary>
+    private void MoveSwarm(float deltaSeconds)
+    {
+        if (Swarm is not { } swarm)
+        {
+            return;
+        }
+
+        swarm.StateSeconds += deltaSeconds;
+        switch (swarm.State)
+        {
+            case SwarmState.Falling:
+                var left = MathF.Max(0f, 1f - swarm.StateSeconds / HiveFallSeconds);
+                swarm.Height = 380f * (1f - (1f - left) * (1f - left));
+                if (left <= 0f)
+                {
+                    ChooseVictim(swarm);
+                }
+
+                break;
+
+            case SwarmState.Chasing when swarm.Victim is { StungSeconds: > 0f } victim:
+                var delta = victim.Position - swarm.Position;
+                swarm.Position += Match.SafeNormalize(delta, Vector2.UnitX) * MathF.Min(delta.Length(), BeeSpeed * deltaSeconds);
+
+                // Away from the bees, back from the fences, and never quite in a straight line.
+                var center = _match.Rules.Pitch.Center;
+                var home = (center - victim.Position) / center;
+                var panic = Match.SafeNormalize(delta, Vector2.UnitX) + home * MathF.Max(MathF.Abs(home.X), MathF.Abs(home.Y)) * 1.5f;
+                victim.PanicMove = Match.SafeNormalize(panic + new Vector2(MathF.Sin(swarm.StateSeconds * 7f), MathF.Cos(swarm.StateSeconds * 5f)) * 0.9f, Vector2.UnitX);
+                break;
+
+            case SwarmState.Chasing when swarm.VictimCount < 2:
+                ChooseVictim(swarm);
+                break;
+
+            case SwarmState.Chasing:
+                swarm.State = SwarmState.Leaving;
+                swarm.StateSeconds = 0f;
+                break;
+
+            default:
+                swarm.Height += 190f * deltaSeconds;
+                if (swarm.StateSeconds > 3f)
+                {
+                    Swarm = null;
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>The closest one on their feet, except the previous victim.</summary>
+    private void ChooseVictim(Swarm swarm)
+    {
+        var next = _match.Everybody
+            .Where(player => !player.IsKeeper && player.CanPlay && player != swarm.Victim)
+            .MinBy(player => Vector2.DistanceSquared(player.Position, swarm.Position));
+        swarm.State = SwarmState.Chasing;
+        swarm.StateSeconds = 0f;
+        swarm.Height = 0f;
+        swarm.Victim = next;
+        swarm.VictimCount++;
+        if (next is null)
+        {
+            return;
+        }
+
+        if (_match.Carrier == next)
+        {
+            _match.LoseBall(next.Velocity * 0.5f);
+        }
+
+        next.StungSeconds = StungSeconds;
+        _events.Publish(new BeesAttacked(next));
+    }
+
+    /// <summary>Rushes in, breaks down, and leaves by the strength of other people or by its own.</summary>
+    private void MoveAmbulance(float deltaSeconds)
+    {
+        if (Ambulance is not { } ambulance)
+        {
+            return;
+        }
+
+        ambulance.StateSeconds += deltaSeconds;
+        switch (ambulance.State)
+        {
+            case AmbulanceState.Arriving:
+                var way = ambulance.Target - ambulance.Position;
+                ambulance.Velocity = Match.SafeNormalize(way, Vector2.UnitX) * MathF.Min(AmbulanceSpeed, 60f + way.Length() * 2f);
+                if (way.Length() < 8f)
+                {
+                    SetState(ambulance, AmbulanceState.Broken);
+                    ambulance.Velocity = Vector2.Zero;
+                    _events.Publish(new AmbulanceBroke(ambulance.Position));
+                }
+
+                break;
+
+            case AmbulanceState.Broken:
+                ambulance.Velocity = new Vector2(0f, ambulance.ExitSide * PushSpeed * Pushers(ambulance).Length);
+                if (ambulance.Position.Y < -6f || ambulance.Position.Y > _match.Rules.Pitch.Height + 6f)
+                {
+                    // Past the fence nobody can reach it, but the street goes downhill.
+                    SetState(ambulance, AmbulanceState.Leaving);
+                }
+                else if (ambulance.StateSeconds > ambulance.RepairSeconds)
+                {
+                    // Whoever was pushing now pushes nothing.
+                    foreach (var player in Pushers(ambulance))
+                    {
+                        _match.KnockDown(player, new Vector2(0f, ambulance.ExitSide * 120f), FallCause.Ambulance);
+                    }
+
+                    SetState(ambulance, AmbulanceState.Leaving);
+                }
+
+                break;
+
+            default:
+                ambulance.Velocity += new Vector2((ambulance.LooksLeft ? -90f : 90f), ambulance.ExitSide * 260f) * deltaSeconds;
+                break;
+        }
+
+        ambulance.Position += ambulance.Velocity * deltaSeconds;
+        PushAside(ambulance);
+        var isOut = ambulance.Position.Y < -40f || ambulance.Position.Y > _match.Rules.Pitch.Height + 40f;
+        if (isOut && ambulance.State != AmbulanceState.Arriving)
+        {
+            Ambulance = null;
+        }
+    }
+
+    /// <summary>Changes what the ambulance is doing.</summary>
+    private static void SetState(Ambulance ambulance, AmbulanceState state)
+    {
+        ambulance.State = state;
+        ambulance.StateSeconds = 0f;
+    }
+
+    /// <summary>Everybody leaning on the right side of the ambulance.</summary>
+    private Footballer[] Pushers(Ambulance ambulance) => _match.Everybody
+        .Where(player => player.CanPlay && player != _match.Carrier && (ambulance.Position.Y - player.Position.Y) * ambulance.ExitSide > 0f
+            && Vector2.Distance(ambulance.AxisPointNear(player.Position), player.Position) < Ambulance.Radius + Footballer.Radius + 7f)
+        .Take(4)
+        .ToArray();
+
+    /// <summary>A moving ambulance knocks people down; a broken one is only in the way.</summary>
+    private void PushAside(Ambulance ambulance)
+    {
+        foreach (var player in _match.Everybody)
+        {
+            var axis = ambulance.AxisPointNear(player.Position);
+            var delta = player.Position - axis;
+            var overlap = Ambulance.Radius + Footballer.Radius - delta.Length();
+            if (overlap <= 0f || player.State == BodyState.Tumbling)
+            {
+                continue;
+            }
+
+            var away = Match.SafeNormalize(delta, new Vector2(0f, -ambulance.ExitSide));
+            if (ambulance.State != AmbulanceState.Broken && !player.IsKeeper)
+            {
+                _match.KnockDown(player, away * 190f + ambulance.Velocity * 0.4f, FallCause.Ambulance);
+            }
+
+            player.Position = _match.Rules.Pitch.Clamp(player.Position + away * overlap, Footballer.Radius);
+        }
+    }
+
+    /// <summary>The dot searches, finds, and annoys.</summary>
+    private void MoveLaser(float deltaSeconds)
+    {
+        if (Laser is not { } laser)
+        {
+            return;
+        }
+
+        var hadFound = laser.Age >= Laser.SearchSeconds;
+        laser.Age += deltaSeconds;
+        if (!hadFound && laser.Age >= Laser.SearchSeconds)
+        {
+            if (laser.Keeper is { } keeper)
+            {
+                keeper.DazzledSeconds = DazzleSeconds;
+            }
+            else if (laser.Cow is { } cow)
+            {
+                cow.OffendedSeconds = DazzleSeconds;
+            }
+        }
+
+        if (laser.Age > Laser.SearchSeconds + DazzleSeconds)
+        {
+            Laser = null;
         }
     }
 

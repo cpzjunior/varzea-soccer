@@ -18,6 +18,9 @@ public sealed class CpuSquad : ISquadController
     private const float ShootRange = 390f;
     private const float KeeperHoldSeconds = 0.8f;
 
+    /// <summary>With a laser in the eyes, a goalkeeper reacts this much later and errs this much more.</summary>
+    private const float DazzledFactor = 1.7f;
+
     /// <summary>A defender this far ahead of the ball has no reason to run back.</summary>
     private const float HoldDistance = 110f;
 
@@ -132,7 +135,7 @@ public sealed class CpuSquad : ISquadController
                 return new PlayerCommand(move, ShootHeld: !isReady, AimAt: mind.ShotTarget);
             }
 
-            return new PlayerCommand(AvoidCows(match, player, move));
+            return new PlayerCommand(GoAround(match, player, move));
         }
 
         if (mind.Dive is { } dive)
@@ -153,7 +156,7 @@ public sealed class CpuSquad : ISquadController
             return new PlayerCommand(Match.SafeNormalize(match.Ball.Position - player.Position, player.Facing), Slide: true);
         }
 
-        return new PlayerCommand(AvoidCows(match, player, move));
+        return new PlayerCommand(GoAround(match, player, move));
     }
 
     /// <summary>Decides once per cross whether to head it, and where.</summary>
@@ -258,17 +261,18 @@ public sealed class CpuSquad : ISquadController
     {
         var ball = match.Ball;
         var closing = -ball.Velocity.X * keeper.Side.Attack();
-        if (match.Carrier is not null || closing < 300f || ball.LastTouch == keeper.Side)
+        if (match.Carrier is not null || closing < 300f || ball.LastKicker == keeper)
         {
             mind.ShotSeconds = 0f;
             mind.ShotError = null;
             return;
         }
 
+        var dazzle = keeper.DazzledSeconds > 0f ? DazzledFactor : 1f;
         mind.ShotSeconds += deltaSeconds;
-        mind.ShotError ??= ((float)_random.NextDouble() * 2f - 1f) * _profile.KeeperError;
+        mind.ShotError ??= ((float)_random.NextDouble() * 2f - 1f) * _profile.KeeperError * dazzle;
         var seconds = (ball.Position.X - keeper.Position.X) * keeper.Side.Attack() / closing;
-        if (mind.ShotSeconds < _profile.ThinkSeconds || seconds <= 0f || !keeper.CanPlay || keeper.PhoneSeconds > 0f)
+        if (mind.ShotSeconds < _profile.ThinkSeconds * dazzle || seconds <= 0f || !keeper.CanPlay || keeper.PhoneSeconds > 0f)
         {
             return;
         }
@@ -364,6 +368,24 @@ public sealed class CpuSquad : ISquadController
         if (match.Receiver == player)
         {
             mind.Target = Intercept(player, ball);
+            return;
+        }
+
+        if (match.Ambulance is { State: AmbulanceState.Broken, StateSeconds: > 1.2f } ambulance && ShouldPush(match, player, ambulance))
+        {
+            // Shoulder to the metal, each one with their own piece of it.
+            var place = new Vector2(ambulance.Position.X + Ambulance.HalfLength * 0.6f * (player.Side == Side.Left ? -1f : 1f), ambulance.Position.Y);
+            mind.Target = place - new Vector2(0f, ambulance.ExitSide * (Ambulance.Radius + Footballer.Radius - 4f));
+            var isInFront = (player.Position.Y - ambulance.Position.Y) * ambulance.ExitSide > -Ambulance.Radius;
+            if (isInFront)
+            {
+                // Pushing from the front would keep it here: around the corner first.
+                var corner = Ambulance.HalfLength + Ambulance.Radius + Footballer.Radius + 8f;
+                var end = player.Position.X < ambulance.Position.X ? -corner : corner;
+                var isAtCorner = MathF.Abs(player.Position.X - ambulance.Position.X) > corner - 12f;
+                mind.Target = new Vector2(ambulance.Position.X + end, isAtCorner ? mind.Target.Y : player.Position.Y);
+            }
+
             return;
         }
 
@@ -491,14 +513,32 @@ public sealed class CpuSquad : ISquadController
             });
     }
 
-    /// <summary>Goes around a cow instead of insisting.</summary>
-    private static Vector2 AvoidCows(IMatchView match, Footballer player, Vector2 move)
+    /// <summary>
+    /// True for the volunteers: the two closest of each team, or one in the smallest teams.
+    /// Whoever is controlled by a person may be one of them, and is free to ignore it.
+    /// </summary>
+    private static bool ShouldPush(IMatchView match, Footballer player, Ambulance ambulance)
     {
-        foreach (var cow in match.Cows)
+        var volunteers = match.Rules.PlayersPerSide > 3 ? 2 : 1;
+        var own = Vector2.DistanceSquared(player.Position, ambulance.Position);
+        return player != match.Carrier && match.Team(player.Side).Count(mate => mate != player && !mate.IsKeeper && mate.CanPlay
+            && mate != match.Carrier && Vector2.DistanceSquared(mate.Position, ambulance.Position) < own) < volunteers;
+    }
+
+    /// <summary>Goes around a cow, or a broken ambulance, instead of insisting.</summary>
+    private static Vector2 GoAround(IMatchView match, Footballer player, Vector2 move)
+    {
+        var obstacles = match.Cows.Select(cow => (cow.Position, Cow.Radius));
+        if (match.Ambulance is { } ambulance && !(ambulance.State == AmbulanceState.Broken && ShouldPush(match, player, ambulance)))
         {
-            var delta = cow.Position - player.Position;
+            obstacles = obstacles.Append((ambulance.AxisPointNear(player.Position), Ambulance.Radius));
+        }
+
+        foreach (var (position, radius) in obstacles)
+        {
+            var delta = position - player.Position;
             var gap = delta.Length();
-            if (gap < Cow.Radius + 50f && Vector2.Dot(delta, move) > 0f)
+            if (gap < radius + 50f && Vector2.Dot(delta, move) > 0f)
             {
                 var across = new Vector2(-delta.Y, delta.X) / MathF.Max(gap, 1f);
                 var side = Vector2.Dot(across, move) >= 0f ? 1f : -1f;

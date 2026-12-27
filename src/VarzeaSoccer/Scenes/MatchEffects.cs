@@ -107,6 +107,11 @@ public sealed class MatchEffects
         }
     }
 
+    /// <summary>One puff of dark smoke, from an engine with regrets.</summary>
+    /// <param name="position">Where it leaves.</param>
+    public void Smoke(Vector2 position) =>
+        Add(position, new Vector2(Range(-14f, 14f), Range(-62f, -34f)), new Color(66, 62, 74) * 0.55f, Range(5f, 9f), 17f, 0f, Range(0.9f, 1.5f));
+
     /// <summary>Pieces that jump and fall: confetti, watermelon, dignity.</summary>
     /// <param name="position">Center.</param>
     /// <param name="colors">Colors to mix.</param>

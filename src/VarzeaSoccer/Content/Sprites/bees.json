@@ -1,0 +1,30 @@
+{
+ "name": "bees",
+ "size": [
+  72,
+  60
+ ],
+ "pivot": [
+  36,
+  52
+ ],
+ "columns": 6,
+ "rows": 1,
+ "animations": {
+  "hive": {
+   "fps": 1,
+   "first": 0,
+   "count": 1
+  },
+  "broken": {
+   "fps": 1,
+   "first": 1,
+   "count": 1
+  },
+  "swarm": {
+   "fps": 14,
+   "first": 2,
+   "count": 4
+  }
+ }
+}

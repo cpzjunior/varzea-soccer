@@ -28,7 +28,8 @@ public static class FigureArt
     /// <param name="seconds">Clock of the animations.</param>
     /// <param name="isWinning">True while their team celebrates a goal.</param>
     /// <param name="isStained">True after kicking a watermelon.</param>
-    public static void DrawPlayer(Renderer renderer, Vector2 ground, Footballer player, Color kit, float seconds, bool isWinning = false, bool isStained = false)
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawPlayer(Renderer renderer, Vector2 ground, Footballer player, Color kit, float seconds, bool isWinning = false, bool isStained = false, bool isMirrored = false)
     {
         // Each player starts the cycle at a different moment, or the team would march.
         var look = player.Index * 3 + (player.Side == Side.Left ? 0 : 2);
@@ -45,7 +46,7 @@ public static class FigureArt
         var feet = ground + new Vector2(0f, FeetOffset - lift);
 
         // The goalkeeper steps sideways, but never stops watching the game.
-        var flip = player.IsKeeper ? player.Side == Side.Right : player.Facing.X < 0f;
+        var flip = (player.IsKeeper ? player.Side == Side.Right : player.Facing.X < 0f) != isMirrored;
         var sprites = renderer.Sprites;
 
         switch (player.State)
@@ -111,6 +112,11 @@ public static class FigureArt
                 sprites.Draw(renderer, "popcorn", "spin", 0, feet + new Vector2(isFlipped ? -13f : 13f, -12f));
             }
 
+            if (player.DazzledSeconds > 0f && player.CanPlay)
+            {
+                DrawCoveredEyes(renderer, chest);
+            }
+
             if (isStained)
             {
                 DrawStains(renderer, chest);
@@ -137,8 +143,10 @@ public static class FigureArt
     /// <param name="ground">Screen position of its center.</param>
     /// <param name="cow">Which cow.</param>
     /// <param name="seconds">Clock of the animations.</param>
-    public static void DrawCow(Renderer renderer, Vector2 ground, Cow cow, float seconds)
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawCow(Renderer renderer, Vector2 ground, Cow cow, float seconds, bool isMirrored = false)
     {
+        var looksLeft = cow.LooksLeft != isMirrored;
         var clock = seconds + cow.Position.X * 0.01f;
         var isOffended = cow.OffendedSeconds > 0f;
 
@@ -148,10 +156,10 @@ public static class FigureArt
             cow.IsRunning || cow.Velocity.Length() > 4f ? "walk" :
             MathF.Sin(seconds * 0.6f) > -0.3f ? "graze" : "stand";
         renderer.FillEllipse(ground + new Vector2(0f, 14f), 40f, 9f, Color.Black * 0.3f);
-        renderer.Sprites.Draw(renderer, "cow", animation, renderer.Sprites.FrameAt("cow", animation, cow.IsRunning ? clock * 2.2f : clock), ground + new Vector2(0f, 17f), cow.LooksLeft);
+        renderer.Sprites.Draw(renderer, "cow", animation, renderer.Sprites.FrameAt("cow", animation, cow.IsRunning ? clock * 2.2f : clock), ground + new Vector2(0f, 17f), looksLeft);
         if (isOffended)
         {
-            var head = ground + new Vector2(cow.LooksLeft ? -32f : 32f, -58f + MathF.Sin(seconds * 10f) * 3f);
+            var head = ground + new Vector2(looksLeft ? -32f : 32f, -58f + MathF.Sin(seconds * 10f) * 3f);
             renderer.DrawTextCentered(renderer.UiFont, "!?", head + new Vector2(2f, 2f), Color.Black * 0.6f, 1.1f);
             renderer.DrawTextCentered(renderer.UiFont, "!?", head, new Color(255, 96, 72), 1.1f);
         }
@@ -162,10 +170,11 @@ public static class FigureArt
     /// <param name="ground">Screen position of its center.</param>
     /// <param name="dog">The dog.</param>
     /// <param name="seconds">Clock of the animations.</param>
-    public static void DrawDog(Renderer renderer, Vector2 ground, Dog dog, float seconds)
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawDog(Renderer renderer, Vector2 ground, Dog dog, float seconds, bool isMirrored = false)
     {
         renderer.FillEllipse(ground + new Vector2(0f, 6f), 21f, 5f, Color.Black * 0.3f);
-        renderer.Sprites.Draw(renderer, "dog", "run", renderer.Sprites.FrameAt("dog", "run", seconds), ground + new Vector2(0f, 8f), dog.Velocity.X < 0f);
+        renderer.Sprites.Draw(renderer, "dog", "run", renderer.Sprites.FrameAt("dog", "run", seconds), ground + new Vector2(0f, 8f), dog.Velocity.X < 0f != isMirrored);
     }
 
     /// <summary>Draws the ice cream seller and the cart.</summary>
@@ -183,7 +192,8 @@ public static class FigureArt
     /// <param name="ground">Screen position under the thing.</param>
     /// <param name="landing">Screen position where it lands.</param>
     /// <param name="thing">What is flying.</param>
-    public static void DrawFlying(Renderer renderer, Vector2 ground, Vector2 landing, FlyingThing thing)
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawFlying(Renderer renderer, Vector2 ground, Vector2 landing, FlyingThing thing, bool isMirrored = false)
     {
         // The files are named after the values: "pighead", "paperroll"...
         var name = thing.Kind.ToString().ToLowerInvariant();
@@ -203,7 +213,7 @@ public static class FigureArt
         var hasGround = thing.Kind is not (FlyingKind.Boot or FlyingKind.Slipper);
         var animation = thing.HasLanded && hasGround ? "ground" : "spin";
         var frame = thing.HasLanded && !hasGround ? 0 : renderer.Sprites.FrameAt(name, animation, thing.Age);
-        renderer.Sprites.Draw(renderer, name, animation, frame, ground - new Vector2(0f, thing.Height - 4f), thing.HasLanded && thing.Kind == FlyingKind.Hen && thing.Velocity.X < 0f);
+        renderer.Sprites.Draw(renderer, name, animation, frame, ground - new Vector2(0f, thing.Height - 4f), thing.HasLanded && thing.Kind == FlyingKind.Hen && thing.Velocity.X < 0f != isMirrored);
     }
 
     /// <summary>Draws whatever is being kicked.</summary>
@@ -231,6 +241,174 @@ public static class FigureArt
     /// <summary>A number that can be read over any shirt.</summary>
     private static Color NumberOver(Color kit) =>
         kit.R * 0.3f + kit.G * 0.59f + kit.B * 0.11f > 150f ? new Color(40, 30, 58) : new Color(255, 250, 240);
+
+    /// <summary>Two gloves where the eyes should be.</summary>
+    private static void DrawCoveredEyes(Renderer renderer, Vector2 chest)
+    {
+        var ink = new Color(60, 48, 78);
+        foreach (var x in new[] { -4f, 6f })
+        {
+            renderer.FillCircle(chest + new Vector2(x, -18f), 6f, ink);
+            renderer.FillCircle(chest + new Vector2(x, -18f), 5f, new Color(242, 240, 244));
+            for (var finger = -1; finger <= 1; finger++)
+            {
+                renderer.DrawLine(chest + new Vector2(x + finger * 2.6f, -21f), chest + new Vector2(x + finger * 3.2f, -26f), new Color(242, 240, 244), 2.4f);
+            }
+        }
+    }
+
+    /// <summary>Draws the cat, once it stops meowing and starts running.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of its center.</param>
+    /// <param name="cat">The cat.</param>
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawCat(Renderer renderer, Vector2 ground, Cat cat, bool isMirrored)
+    {
+        if (cat.Age < Cat.WarningSeconds)
+        {
+            return;
+        }
+
+        renderer.FillEllipse(ground + new Vector2(0f, 7f), 18f, 5f, Color.Black * 0.3f);
+        renderer.Sprites.Draw(renderer, "cat", "run", renderer.Sprites.FrameAt("cat", "run", cat.Age), ground + new Vector2(0f, 9f), cat.Velocity.X < 0f != isMirrored);
+    }
+
+    /// <summary>Draws whoever takes the shortcut.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of the body.</param>
+    /// <param name="walker">Who.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawWalker(Renderer renderer, Vector2 ground, Walker walker, float seconds, bool isMirrored)
+    {
+        renderer.FillEllipse(ground + new Vector2(0f, FeetOffset - 1f), 17f, 6f, Color.Black * 0.3f);
+        renderer.Sprites.Draw(renderer, "walker", "walk", renderer.Sprites.FrameAt("walker", "walk", seconds), ground + new Vector2(0f, FeetOffset), walker.Velocity.X < 0f != isMirrored);
+    }
+
+    /// <summary>Draws the fan who jumped the fence.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of the body.</param>
+    /// <param name="invader">Who.</param>
+    /// <param name="kit">Color of his shirt.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawInvader(Renderer renderer, Vector2 ground, Invader invader, Color kit, float seconds, bool isMirrored)
+    {
+        renderer.FillEllipse(ground + new Vector2(0f, FeetOffset - 1f), 17f, 6f, Color.Black * 0.3f);
+        var animation = invader.State switch
+        {
+            InvaderState.Diving => invader.Velocity.Y < 0f ? "dive_up" : "dive_down",
+            InvaderState.Down => "down",
+            _ => invader.Velocity.LengthSquared() > 1f ? "run" : "idle",
+        };
+        renderer.Sprites.Draw(renderer, "invader", animation, renderer.Sprites.FrameAt("invader", animation, seconds), ground + new Vector2(0f, FeetOffset), (invader.Side == Side.Right) != isMirrored, new Paint(kit, 1, 1));
+    }
+
+    /// <summary>Draws the hive and its owners.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of the bees.</param>
+    /// <param name="hive">Screen position of the hive.</param>
+    /// <param name="swarm">The bees.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    public static void DrawSwarm(Renderer renderer, Vector2 ground, Vector2 hive, Swarm swarm, float seconds)
+    {
+        if (swarm.State == SwarmState.Falling)
+        {
+            var pulse = 0.5f + 0.5f * MathF.Sin(seconds * 22f);
+            renderer.FillEllipse(hive, 40f, 16f, new Color(200, 30, 30) * (0.25f + 0.3f * pulse));
+            renderer.Sprites.Draw(renderer, "bees", "hive", 0, hive - new Vector2(0f, swarm.Height - 10f));
+            return;
+        }
+
+        renderer.Sprites.Draw(renderer, "bees", "broken", 0, hive + new Vector2(0f, 10f));
+        renderer.Sprites.Draw(renderer, "bees", "swarm", renderer.Sprites.FrameAt("bees", "swarm", seconds), ground - new Vector2(0f, swarm.Height + 14f));
+    }
+
+    /// <summary>Draws the drone, and the opinion that hangs from it.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of the point under it.</param>
+    /// <param name="drone">The drone.</param>
+    /// <param name="text">The opinion.</param>
+    /// <param name="cloth">Color of the banner.</param>
+    /// <param name="ink">Color of the text.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    public static void DrawDrone(Renderer renderer, Vector2 ground, Drone drone, string text, Color cloth, Color ink, float seconds)
+    {
+        const float scale = 0.62f;
+        var center = ground - new Vector2(0f, drone.Height + (drone.IsBroken ? 0f : MathF.Sin(seconds * 3f) * 3f));
+        renderer.FillEllipse(ground, 26f, 8f, Color.Black * 0.22f);
+        if (!drone.IsBroken)
+        {
+            var width = renderer.MeasureWidth(renderer.UiFont, text, scale) + 26f;
+            var top = center.Y + 12f;
+            foreach (var side in new[] { -1f, 1f })
+            {
+                renderer.DrawLine(center + new Vector2(side * 14f, -4f), new Vector2(center.X + side * (width / 2f - 6f), top), new Color(60, 52, 68), 1.5f);
+            }
+
+            FillWaving(renderer, center.X - width / 2f, top, width, 26f, cloth, seconds);
+            renderer.DrawTextCentered(renderer.UiFont, text, new Vector2(center.X, top + 14f), ink, scale);
+        }
+
+        var animation = drone.IsBroken ? "broken" : "fly";
+        renderer.Sprites.Draw(renderer, "drone", animation, renderer.Sprites.FrameAt("drone", animation, seconds), center + new Vector2(0f, 8f));
+    }
+
+    /// <summary>A piece of cloth in the wind: narrow strips, each one a little higher or lower.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="x">Left edge.</param>
+    /// <param name="y">Top edge.</param>
+    /// <param name="width">Width.</param>
+    /// <param name="height">Height.</param>
+    /// <param name="color">Color of the cloth.</param>
+    /// <param name="seconds">Clock of the wind.</param>
+    public static void FillWaving(Renderer renderer, float x, float y, float width, float height, Color color, float seconds)
+    {
+        const float strip = 8f;
+        for (var at = 0f; at < width; at += strip)
+        {
+            var phase = at * 0.045f - seconds * 5f;
+            var piece = MathF.Min(strip, width - at);
+            var lift = MathF.Round(MathF.Sin(phase) * 2f);
+            renderer.FillRect(x + at, y + lift - 2f, piece, height + 4f, new Color(40, 30, 58));
+            renderer.FillRect(x + at, y + lift, piece, height, Color.Lerp(color, Color.Black, 0.1f + 0.1f * MathF.Cos(phase)));
+        }
+    }
+
+    /// <summary>Draws the ambulance.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="ground">Screen position of its center.</param>
+    /// <param name="ambulance">The ambulance.</param>
+    /// <param name="seconds">Clock of the animations.</param>
+    /// <param name="isMirrored">True in the second half: left is right.</param>
+    public static void DrawAmbulance(Renderer renderer, Vector2 ground, Ambulance ambulance, float seconds, bool isMirrored)
+    {
+        renderer.FillEllipse(ground + new Vector2(0f, 12f), 58f, 12f, Color.Black * 0.32f);
+        var animation = ambulance.State == AmbulanceState.Broken ? "broken" : "drive";
+
+        // Being pushed, it shakes like something held together by habit.
+        var rattle = ambulance.Velocity.LengthSquared() > 1f ? MathF.Round(MathF.Sin(seconds * 34f)) : 0f;
+        renderer.Sprites.Draw(renderer, "ambulance", animation, renderer.Sprites.FrameAt("ambulance", animation, seconds), ground + new Vector2(0f, 14f + rattle), ambulance.LooksLeft != isMirrored);
+    }
+
+    /// <summary>Draws the dot of a laser and the ray that brings it.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="from">Screen position of the hand in the crowd.</param>
+    /// <param name="target">Screen position of the face it looks for.</param>
+    /// <param name="laser">The laser.</param>
+    public static void DrawLaser(Renderer renderer, Vector2 from, Vector2 target, Laser laser)
+    {
+        // The hand of a fan trembles, more at the beginning.
+        var search = MathF.Max(0f, 1f - laser.Age / Laser.SearchSeconds);
+        var wander = new Vector2(MathF.Sin(laser.Age * 9f) * 130f, MathF.Cos(laser.Age * 13f) * 90f) * search
+            + new Vector2(MathF.Sin(laser.Age * 23f), MathF.Cos(laser.Age * 31f)) * 2.5f;
+        var dot = target + wander;
+        var green = new Color(80, 255, 110);
+        renderer.DrawLine(from, dot, green * 0.28f, 2f);
+        renderer.FillCircle(dot, 9f, green * 0.35f);
+        renderer.FillCircle(dot, 4f, green);
+        renderer.FillCircle(dot, 1.8f, Color.White);
+    }
 
     /// <summary>Three turns of toilet paper, and a loose end.</summary>
     private static void DrawPaper(Renderer renderer, Vector2 chest)

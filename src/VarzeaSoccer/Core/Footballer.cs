@@ -95,8 +95,14 @@ public sealed class Footballer
     /// <summary>Seconds left with somebody else's dentures on the ankle.</summary>
     public float BittenSeconds { get; internal set; }
 
+    /// <summary>Seconds left with a laser in the eyes.</summary>
+    public float DazzledSeconds { get; internal set; }
+
+    /// <summary>Seconds left running from bees, with no other plans.</summary>
+    public float StungSeconds { get; internal set; }
+
     /// <summary>True if they can obey commands and play the ball.</summary>
-    public bool CanPlay => State == BodyState.Standing && SnackSeconds <= 0f;
+    public bool CanPlay => State == BodyState.Standing && SnackSeconds <= 0f && StungSeconds <= 0f;
 
     /// <summary>Upward speed while flying.</summary>
     internal float Climb { get; set; }
@@ -115,6 +121,9 @@ public sealed class Footballer
 
     /// <summary>Where the header should go, or null to aim with the stick.</summary>
     internal Vector2? HeaderAim { get; set; }
+
+    /// <summary>Where the fear of bees takes them.</summary>
+    internal Vector2 PanicMove { get; set; }
 
     /// <summary>A second cut before this ends is a trip over the ball.</summary>
     internal float CutCooldown { get; set; }
@@ -159,6 +168,8 @@ public sealed class Footballer
         SnackSeconds = 0f;
         WrappedSeconds = 0f;
         BittenSeconds = 0f;
+        DazzledSeconds = 0f;
+        StungSeconds = 0f;
     }
 
     /// <summary>Counts the timers down.</summary>
@@ -179,5 +190,7 @@ public sealed class Footballer
         SnackSeconds = MathF.Max(0f, SnackSeconds - deltaSeconds);
         WrappedSeconds = MathF.Max(0f, WrappedSeconds - deltaSeconds);
         BittenSeconds = MathF.Max(0f, BittenSeconds - deltaSeconds);
+        DazzledSeconds = MathF.Max(0f, DazzledSeconds - deltaSeconds);
+        StungSeconds = MathF.Max(0f, StungSeconds - deltaSeconds);
     }
 }

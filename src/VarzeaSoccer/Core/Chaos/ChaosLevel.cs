@@ -51,9 +51,27 @@ public enum GagKind
     /// <summary>Somebody's mother throws a flip-flop, and it never misses by much.</summary>
     Slipper,
 
+    /// <summary>A fan points a laser at a goalkeeper, with the precision of a fan.</summary>
+    Laser,
+
+    /// <summary>A drone crosses the pitch with something to say about the other team.</summary>
+    Drone,
+
+    /// <summary>Somebody crosses the pitch because going around it is far.</summary>
+    Shortcut,
+
+    /// <summary>A cat runs in a straight line. People are a detail.</summary>
+    Cat,
+
     /// <summary>Big: a herd crosses the pitch.</summary>
     Stampede,
 
     /// <summary>Big: the neighbor pops the ball. A watermelon replaces it, for one kick, and then a sock.</summary>
     PoppedBall,
+
+    /// <summary>Big: an ambulance rushes in and breaks down in the middle of the pitch.</summary>
+    Ambulance,
+
+    /// <summary>Big: a beehive falls on the pitch, and the bees take it personally.</summary>
+    Bees,
 }
