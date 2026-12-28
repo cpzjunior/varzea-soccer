@@ -254,7 +254,7 @@ public sealed class ChampionshipScene : Scene
         var mine = TeamCatalog.Find(run.MyTeam)!;
         var rival = TeamCatalog.Find(fixture.Home == run.MyTeam ? fixture.Away : fixture.Home)!;
         var isHome = fixture.Home == run.MyTeam;
-        var rules = host.Match.ToRules() with { Chaos = services.Settings.QuickMatch.Chaos, NeedsWinner = run.NeedsWinner() };
+        var rules = host.Match.ToRules() with { Chaos = services.Settings.QuickMatch.Chaos, NeedsWinner = run.NeedsWinner(), Pitch = Pitch.Of(HomeGrounds.Of(fixture.Home)) };
 
         IScene AfterMatch(MatchFinished result)
         {
@@ -319,7 +319,8 @@ public sealed class ChampionshipScene : Scene
         DrawCenteredName(renderer, home, center, Top + 146f);
         renderer.DrawText(renderer.UiFont, "x", new Vector2(center, Top + 172f), theme.TextDim, TextAlign.Center, 0.6f);
         DrawCenteredName(renderer, away, center, Top + 192f);
-        renderer.DrawText(renderer.UiFont, Text.Get(fixture.Home == _run.MyTeam ? "champ.atHome" : "champ.away"), new Vector2(center, Top + 226f), theme.TextDim, TextAlign.Center, 0.6f);
+        var place = $"{Text.Get(fixture.Home == _run.MyTeam ? "champ.atHome" : "champ.away")}  ·  {Text.Get($"pitch.{HomeGrounds.Of(home.Tag)}")}";
+        renderer.DrawText(renderer.UiFont, place, new Vector2(center, Top + 226f), theme.TextDim, TextAlign.Center, MathF.Min(0.6f, LeftWidth / renderer.MeasureWidth(renderer.UiFont, place)));
 
         var rival = fixture.Home == _run.MyTeam ? away : home;
         renderer.DrawWrapped(renderer.UiFont, Text.Get($"team.{rival.Tag}.about"), center, Top + 258f, LeftWidth, theme.Text, 0.52f);

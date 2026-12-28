@@ -104,6 +104,9 @@ public sealed class Footballer
     /// <summary>True if they can obey commands and play the ball.</summary>
     public bool CanPlay => State == BodyState.Standing && SnackSeconds <= 0f && StungSeconds <= 0f;
 
+    /// <summary>True while they have water up to the ankles.</summary>
+    internal bool IsWet { get; set; }
+
     /// <summary>Upward speed while flying.</summary>
     internal float Climb { get; set; }
 
@@ -173,6 +176,7 @@ public sealed class Footballer
         BittenSeconds = 0f;
         DazzledSeconds = 0f;
         StungSeconds = 0f;
+        IsWet = false;
     }
 
     /// <summary>Counts the timers down.</summary>

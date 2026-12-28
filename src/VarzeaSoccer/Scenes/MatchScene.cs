@@ -38,6 +38,7 @@ public sealed record MatchSetup(
 public sealed class MatchScene : Scene
 {
     private const float EndSeconds = 1.8f;
+    private static readonly Color[] MudColors = { new(112, 78, 50), new(128, 156, 168), new(92, 62, 40) };
 
     private readonly MatchSetup _setup;
     private readonly EventBus _events = new();
@@ -540,7 +541,7 @@ public sealed class MatchScene : Scene
         _effects.StopParty();
         if (!_hasPlayed)
         {
-            _narrator.Say(Topic.Kickoff, 1);
+            _narrator.Say(Narrator.KickoffOn(_setup.Rules.Pitch.Id), 1);
         }
 
         _hasPlayed = true;
@@ -583,6 +584,9 @@ public sealed class MatchScene : Scene
             case FallCause.Cow:
                 Play(SoundCue.Moo, e.Player.Position.X);
                 _narrator.Say(Topic.CowHit, 1, NameOf(e.Player.Side));
+                break;
+            case FallCause.Mud:
+                _effects.Burst(position, MudColors, 16);
                 break;
             case FallCause.Ball:
                 _narrator.Say(Topic.Face, 1, NameOf(e.Player.Side));

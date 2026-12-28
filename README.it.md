@@ -26,6 +26,8 @@ responsabile di niente.
 - **Caos in quattro livelli:** un cane che ruba la palla, una mandria in fuga, un portiere al
   telefono, la ciabatta della mamma, le api, un'anguria al posto della palla, un'ambulanza
   senza freni e altro.
+- **Sei campi:** terra battuta, un pascolo con tre mucche, un recinto tra due case, un campo
+  allagato, uno di cemento e uno stadio abbandonato. Nei campionati, ogni squadra ha il suo.
 - **203 squadre di 24 paesi:** ognuna con la sua battuta, le frasi del cronista e gli sfottò.
 - **Carriera con una storia:** nove paesi (Brasile, Argentina, Italia, Inghilterra, Spagna,
   Portogallo, Francia, Germania e Olanda), con sei tappe ciascuno, dalla grigliata del
@@ -59,6 +61,20 @@ Le schermate sono in inglese; il gioco è anche in italiano.
 <td align="center"><img src="docs/media/images/career.png" alt="Carriera"><br><sub>Carriera</sub></td>
 <td align="center"><img src="docs/media/images/championship.png" alt="Campionato"><br><sub>Campionato</sub></td>
 <td align="center"><img src="docs/media/images/team-editor.png" alt="Editor delle squadre"><br><sub>Editor delle squadre</sub></td>
+</tr>
+</table>
+
+## Video
+
+> **Nota:** i video non hanno audio. MonoGame non espone l'uscita audio già mixata, quindi il registratore del gioco (F3) cattura solo l'immagine.
+
+Fai clic su un'immagine per aprire il video.
+
+<table>
+<tr>
+<td align="center"><a href="docs/media/videos/chaos.mp4"><img src="docs/media/images/video-chaos.png" alt="Un'ambulanza senza freni"></a><br><sub>▶ Un'ambulanza senza freni</sub></td>
+<td align="center"><a href="docs/media/videos/goal.mp4"><img src="docs/media/images/video-goal.png" alt="Un gol, puntualissimo"></a><br><sub>▶ Un gol, puntualissimo</sub></td>
+<td align="center"><a href="docs/media/videos/career.mp4"><img src="docs/media/images/video-career.png" alt="Carriera: capitolo 2"></a><br><sub>▶ Carriera: capitolo 2</sub></td>
 </tr>
 </table>
 
@@ -121,9 +137,10 @@ nullable reference types e **documentazione XML obbligatoria** per ogni membro p
 `scripts/publish.ps1` (PowerShell 7.4 o successivo) esegue i test e genera un pacchetto autonomo
 per sistema in `artifacts/release/<versione>/`.
 
-## Licenza
+## Contributi e licenza
 
-Il codice è sotto la [licenza MIT](LICENSE).
+I contributi sono benvenuti: vedi il [CONTRIBUTING](CONTRIBUTING.it.md). Il codice è sotto la
+[licenza MIT](LICENSE).
 
 ## Crediti
 

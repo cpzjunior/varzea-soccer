@@ -41,6 +41,9 @@ public sealed class QuickMatchSettings
     /// <summary>Length of each half, in seconds.</summary>
     public int HalfSeconds { get; set; } = (int)MatchRules.Default.HalfSeconds;
 
+    /// <summary>Ground of the match.</summary>
+    public PitchId Ground { get; set; } = PitchId.Dirt;
+
     /// <summary>How often something absurd happens.</summary>
     public ChaosLevel Chaos { get; set; } = ChaosLevel.Raiz;
 
@@ -53,6 +56,7 @@ public sealed class QuickMatchSettings
         PlayersPerSide = PlayersPerSide,
         HalfSeconds = HalfSeconds,
         Chaos = Chaos,
+        Pitch = Pitch.Of(Ground),
     };
 
     /// <summary>How the rival plays.</summary>
@@ -77,6 +81,7 @@ public sealed class QuickMatchSettings
 
         PlayersPerSide = Math.Clamp(PlayersPerSide, MatchRules.MinPlayers, MatchRules.MaxPlayers);
         HalfSeconds = HalfOptions.Contains(HalfSeconds) ? HalfSeconds : (int)MatchRules.Default.HalfSeconds;
+        Ground = Enum.IsDefined(Ground) ? Ground : PitchId.Dirt;
         Chaos = Enum.IsDefined(Chaos) ? Chaos : ChaosLevel.Raiz;
         Difficulty = Enum.IsDefined(Difficulty) ? Difficulty : Difficulty.Rookie;
     }

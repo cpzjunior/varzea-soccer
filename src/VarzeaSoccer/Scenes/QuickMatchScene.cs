@@ -23,6 +23,7 @@ public sealed class QuickMatchScene : Scene
     private readonly MenuItem _rivalCountryItem;
     private readonly MenuItem _chaosItem;
     private readonly MenuItem _homeItem;
+    private readonly MenuItem _pitchItem;
     private string _about;
 
     /// <summary>Builds the setup menu.</summary>
@@ -40,15 +41,17 @@ public sealed class QuickMatchScene : Scene
         var mineCountryItem = new CountryItem(() => Text.Get("quick.myCountry"), CountryName, () => quick.MyTeam, team => team.Tag != quick.RivalTeam, v => Change(() => quick.MyTeam = v));
         _rivalCountryItem = new CountryItem(() => Text.Get("quick.rivalCountry"), CountryName, () => quick.RivalTeam, team => team.Tag != quick.MyTeam, v => Change(() => quick.RivalTeam = v));
         _homeItem = Choice("quick.ground", HomeOrAway, () => quick.AtHome, v => quick.AtHome = v, v => Text.Get(v ? "quick.home" : "quick.away"));
+        _pitchItem = Choice("quick.pitch", Enum.GetValues<PitchId>(), () => quick.Ground, v => quick.Ground = v, v => Text.Get($"pitch.{v}"));
         _chaosItem = Choice("quick.chaos", Enum.GetValues<ChaosLevel>(), () => quick.Chaos, v => quick.Chaos = v, v => Text.Get($"chaos.{v}"));
 
-        _menu = new Menu { Top = 88f, Width = 980f, RowHeight = 36f, TextScale = 0.76f, OnBack = GoBack }
+        _menu = new Menu { Top = 84f, Width = 980f, RowHeight = 33.5f, TextScale = 0.74f, OnBack = GoBack }
             .Add(new ButtonItem(() => Text.Get("quick.start"), Start))
             .Add(mineCountryItem)
             .Add(_mineItem)
             .Add(_rivalCountryItem)
             .Add(_rivalItem)
             .Add(_homeItem)
+            .Add(_pitchItem)
             .Add(Choice("quick.players", TeamSizes, () => quick.PlayersPerSide, v => quick.PlayersPerSide = v, v => $"{v} x {v}"))
             .Add(Choice("quick.half", QuickMatchSettings.HalfOptions, () => quick.HalfSeconds, v => quick.HalfSeconds = v, v => $"{v} s"))
             .Add(Choice("quick.difficulty", Enum.GetValues<Difficulty>(), () => quick.Difficulty, v => quick.Difficulty = v, v => Text.Get($"difficulty.{v}")))
@@ -86,9 +89,12 @@ public sealed class QuickMatchScene : Scene
         _menu.Draw(renderer);
 
         renderer.FillRect(110f, 494f, 1060f, 150f, renderer.Theme.Panel * 0.94f);
-        if (_menu.Selected == _chaosItem || _menu.Selected == _homeItem)
+        if (_menu.Selected == _chaosItem || _menu.Selected == _homeItem || _menu.Selected == _pitchItem)
         {
-            var help = _menu.Selected == _homeItem ? "quick.ground.help" : $"chaos.{Services.Settings.QuickMatch.Chaos}.help";
+            var quick = Services.Settings.QuickMatch;
+            var help = _menu.Selected == _homeItem ? "quick.ground.help"
+                : _menu.Selected == _pitchItem ? $"pitch.{quick.Ground}.about"
+                : $"chaos.{quick.Chaos}.help";
             renderer.DrawWrapped(renderer.UiFont, Text.Get(help), 640f, 532f, 980f, renderer.Theme.Text, 0.68f);
         }
         else

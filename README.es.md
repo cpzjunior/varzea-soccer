@@ -26,6 +26,8 @@ de amigos, domingo, asado y nadie responsable de nada.
 - **Caos en cuatro niveles:** un perro que roba la pelota, una estampida, un arquero al
   teléfono, la chancla de una madre, abejas, una sandía como pelota, una ambulancia sin frenos
   y más.
+- **Seis canchas:** tierra, un pastizal con tres vacas, un corralito entre dos casas, un campo
+  inundado, una de cemento y un estadio abandonado. En los campeonatos, cada equipo tiene la suya.
 - **203 equipos de 24 países:** cada uno con su broma, sus frases del relator y sus cargadas.
 - **Carrera con historia:** nueve países (Brasil, Argentina, Italia, Inglaterra, España,
   Portugal, Francia, Alemania y Países Bajos), con seis etapas cada uno, del asado del barrio
@@ -58,6 +60,20 @@ Las pantallas están en inglés; el juego también está en español.
 <td align="center"><img src="docs/media/images/career.png" alt="Carrera"><br><sub>Carrera</sub></td>
 <td align="center"><img src="docs/media/images/championship.png" alt="Campeonato"><br><sub>Campeonato</sub></td>
 <td align="center"><img src="docs/media/images/team-editor.png" alt="Editor de equipos"><br><sub>Editor de equipos</sub></td>
+</tr>
+</table>
+
+## Vídeos
+
+> **Nota:** los vídeos no tienen sonido. MonoGame no expone la salida de audio ya mezclada, así que el grabador del juego (F3) solo captura la imagen.
+
+Haz clic en una imagen para abrir el vídeo.
+
+<table>
+<tr>
+<td align="center"><a href="docs/media/videos/chaos.mp4"><img src="docs/media/images/video-chaos.png" alt="Una ambulancia sin frenos"></a><br><sub>▶ Una ambulancia sin frenos</sub></td>
+<td align="center"><a href="docs/media/videos/goal.mp4"><img src="docs/media/images/video-goal.png" alt="Un gol, puntual"></a><br><sub>▶ Un gol, puntual</sub></td>
+<td align="center"><a href="docs/media/videos/career.mp4"><img src="docs/media/images/video-career.png" alt="Carrera: capítulo 2"></a><br><sub>▶ Carrera: capítulo 2</sub></td>
 </tr>
 </table>
 
@@ -120,9 +136,10 @@ nullable reference types y **documentación XML obligatoria** en todo miembro p�
 `scripts/publish.ps1` (PowerShell 7.4 o posterior) ejecuta las pruebas y genera un paquete
 autocontenido por sistema en `artifacts/release/<versión>/`.
 
-## Licencia
+## Contribución y licencia
 
-El código está bajo la [licencia MIT](LICENSE).
+Las contribuciones son bienvenidas: consulta el [CONTRIBUTING](CONTRIBUTING.es.md). El código
+está bajo la [licencia MIT](LICENSE).
 
 ## Créditos
 

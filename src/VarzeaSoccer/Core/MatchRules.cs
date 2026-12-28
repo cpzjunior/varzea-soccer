@@ -19,6 +19,6 @@ public sealed record MatchRules(int PlayersPerSide, float HalfSeconds, ChaosLeve
     /// <summary>Largest team.</summary>
     public const int MaxPlayers = 7;
 
-    /// <summary>5 against 5, two halves of 90 seconds, on dirt.</summary>
-    public static MatchRules Default { get; } = new(5, 90f, ChaosLevel.Raiz, Pitch.Dirt);
+    /// <summary>5 against 5, two halves of a minute, on dirt.</summary>
+    public static MatchRules Default { get; } = new(5, 60f, ChaosLevel.Raiz, Pitch.Dirt);
 }

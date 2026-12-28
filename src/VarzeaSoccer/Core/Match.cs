@@ -29,6 +29,16 @@ public sealed class Match : IMatchView
 
     private const float RunSpeed = 196f;
     private const float KeeperSpeed = 180f;
+
+    /// <summary>Speed kept with water up to the ankles, and how much harder it is for the ball.</summary>
+    private const float WadingFactor = 0.68f;
+
+    private const float WaterDrag = 4.5f;
+
+    /// <summary>Whoever enters a puddle faster than this may slip.</summary>
+    private const float SlipSpeed = 120f;
+
+    private const double SlipChance = 0.1;
     private const float SlideSpeed = 400f;
     private const float SlideSeconds = 0.34f;
 
@@ -170,8 +180,9 @@ public sealed class Match : IMatchView
         {
             _cows.Add(new Cow
             {
+                // Each one in her own part of the ground: they came for the grass, not for the company.
                 Position = new Vector2(
-                    rules.Pitch.Width * (0.4f + 0.2f * (float)_random.NextDouble()),
+                    rules.Pitch.Width * (0.4f + 0.2f * (float)_random.NextDouble() + (i + 1) / 2 * (i % 2 == 0 ? 0.24f : -0.24f)),
                     rules.Pitch.Height * (_random.Next(2) == 0 ? 0.24f : 0.76f)),
                 LooksLeft = _random.Next(2) == 0,
             });
@@ -555,9 +566,11 @@ public sealed class Match : IMatchView
         speed *= player.SnackSeconds > 0f ? 0f : 1f;
         speed *= player.BoostSeconds > 0f ? 1.3f : 1f;
         speed *= player.PhoneSeconds > 0f ? 0f : 1f;
+        speed *= player.IsWet ? WadingFactor : 1f;
 
         player.Velocity = Vector2.Lerp(player.Velocity, move * speed, 1f - MathF.Exp(-11f * deltaSeconds));
         player.Position += player.Velocity * deltaSeconds;
+        Wade(player);
         if (move.LengthSquared() > 0.02f)
         {
             player.Facing = Vector2.Normalize(move);
@@ -1147,6 +1160,17 @@ public sealed class Match : IMatchView
         }
     }
 
+    /// <summary>Water slows everybody down, and the first step into it is the dangerous one.</summary>
+    private void Wade(Footballer player)
+    {
+        var wasWet = player.IsWet;
+        player.IsWet = Rules.Pitch.IsWet(player.Position);
+        if (player.IsWet && !wasWet && !player.IsKeeper && player.Velocity.Length() > SlipSpeed && _random.NextDouble() < SlipChance)
+        {
+            KnockDown(player, player.Velocity * 0.9f, FallCause.Mud);
+        }
+    }
+
     /// <summary>Moves a free ball in small steps, so a hard shot cannot jump over anything.</summary>
     private void MoveLooseBall(float deltaSeconds, bool canScore)
     {
@@ -1169,7 +1193,7 @@ public sealed class Match : IMatchView
             }
             else
             {
-                Ball.Velocity *= MathF.Exp(-CurrentDrag() * step);
+                Ball.Velocity *= MathF.Exp(-(Rules.Pitch.IsWet(Ball.Position) ? WaterDrag : CurrentDrag()) * step);
                 if (Ball.Kind == BallKind.Sock)
                 {
                     // It is not round, so it swerves to one side and then to the other.

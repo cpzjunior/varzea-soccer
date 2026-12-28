@@ -18,6 +18,8 @@ The game has a quick match, 23 championships, nine country careers with six stag
 * Layer rule: `Core/` is pure C# (System.Numerics) and never references MonoGame. Other folders (Scenes, UI, Rendering, Input, Audio, Localization, Settings) may depend on Core.
 * Core convention: the left team always attacks right.
 * Match rules: 3 to 7 players per side, no fouls; knockout matches use a 60 s golden goal and then a shootout.
+* Grounds: six, as data in `Core/Pitch.cs` (`PitchId`: size, bounce, drag, cows, puddles); colors in `GroundLook` (`Rendering/PitchView.cs`); home grounds of teams in `Core/Teams/HomeGrounds.cs`, dirt for whoever is not listed. The goal mouth must stay 176 wide, like its drawing.
+* Default match: 5 per side, two halves of 60 s; the menu offers 60, 90, 120 and 180 s.
 * Chaos: `Core/Chaos/ChaosDirector.cs` schedules gags from the numbers in `ChaosPlan.Of` (levels Serious, Calm, Raiz, EndTimes).
 * Teams: 203 teams in 24 countries in `Core/Teams/TeamCatalog.cs`; Brazil, Argentina, Italy, England, Spain, Portugal, France, Germany and the Netherlands have 20 each. `Tag` is the internal key; `Initials` is what the screen shows.
 * Championships are data in `Core/Championships/Championship.cs`: 23 open ones and 9 opening tournaments that exist only in the career. National names are in the language of the country; continental and world names are in Portuguese.
@@ -30,7 +32,7 @@ The game has a quick match, 23 championships, nine country careers with six stag
 * Saves are JSON files (settings, career, championship, edited teams) in the `VarzeaSoccer` folder of the user's application data.
 * Debug builds enable F9 (win match) and F10 (lose match) for testing the career.
 * F2 saves a PNG screenshot and F3 starts and stops an MP4 recording without sound (needs ffmpeg on the PATH), in Debug and Release builds.
-* Media: in-game screenshots (PNG, 1280x720, F2, UI in English) in `docs/media/images/`.
+* Media: in-game screenshots (PNG, 1280x720, F2, UI in English) in `docs/media/images/` and gameplay videos (MP4, H.264, 1280x720, 53 fps, trimmed from F3 recordings, no audio track) in `docs/media/videos/`; the `video-*.png` images are stills from the videos.
 * Releases: `scripts/publish.ps1` (PowerShell 7.4+) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes one self-contained package per runtime to `artifacts/release/<version>/`.
 * Code, comments and XML documentation are written in English. Human READMEs exist in en, es, it and pt-BR, following the `README.{locale}.md` naming pattern.
-* License: MIT (`LICENSE`).
+* License: MIT (`LICENSE`). Contribution rules for agents: `CONTRIBUTING.ai.md`; for humans: `CONTRIBUTING.md` and its locales.

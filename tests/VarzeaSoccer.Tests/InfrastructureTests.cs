@@ -101,6 +101,7 @@ public class LocalizationTests
         keys.AddRange(new[] { "won", "lost" }.SelectMany(end => Enumerable.Range(0, ChampionshipScene.EndingLines).Select(i => $"champ.{end}.{i}")));
         keys.AddRange(Enum.GetValues<KitColor>().Select(color => $"kit.{color}"));
         keys.AddRange(Enum.GetValues<CareerRank>().Select(rank => $"rank.{rank}"));
+        keys.AddRange(Enum.GetValues<PitchId>().SelectMany(id => new[] { $"pitch.{id}", $"pitch.{id}.about" }));
         keys.AddRange(["chapter.Varzea.title", "chapter.Varzea.text"]);
         keys.AddRange(CareerPath.Countries.SelectMany(country => CareerPath.Of(country).Select(stage => $"{stage.Id}").Append("End").SelectMany(id => new[] { $"chapter.{country}.{id}.title", $"chapter.{country}.{id}.text" })));
         keys.AddRange(Enum.GetValues<PenaltyOutcome>().Select(outcome => $"shootout.{outcome}"));
@@ -307,7 +308,7 @@ public class JsonFileStoreTests : IDisposable
         Assert.Equal(100, settings.MasterVolume);
         Assert.Equal(0, settings.SfxVolume);
         Assert.Equal(7, settings.QuickMatch.PlayersPerSide);
-        Assert.Equal(90, settings.QuickMatch.HalfSeconds);
+        Assert.Equal(60, settings.QuickMatch.HalfSeconds);
         Assert.NotEqual(settings.QuickMatch.MyTeam, settings.QuickMatch.RivalTeam);
     }
 }

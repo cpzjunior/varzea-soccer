@@ -78,6 +78,9 @@ public enum FallCause
 
     /// <summary>A cat, or the dog behind it.</summary>
     Cat,
+
+    /// <summary>Running into the water that the river left behind.</summary>
+    Mud,
 }
 
 /// <summary>A player went flying.</summary>

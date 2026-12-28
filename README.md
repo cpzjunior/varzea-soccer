@@ -28,6 +28,8 @@ Every country has its own: *Sunday league* mud in England, the *potrero* in Arge
 - **A cow:** she lives there. She blocks shots, and she can be nutmegged.
 - **Chaos, in four levels:** a dog that steals the ball, a stampede, a keeper on the phone, a
   mother's flip-flop, bees, a watermelon used as a ball, an ambulance without brakes and more.
+- **Six grounds:** dirt, a pasture with three cows, a cage between two houses, a flooded field,
+  a concrete court and an abandoned stadium. In championships, each team has its own.
 - **203 teams from 24 countries:** each one with its own joke, narrator lines and fan taunts.
 - **Career with a story:** nine countries (Brazil, Argentina, Italy, England, Spain, Portugal,
   France, Germany and the Netherlands), six stages each, from the local barbecue to the world
@@ -57,6 +59,20 @@ The teams are parodies and puns. The game has no connection with any real club.
 <td align="center"><img src="docs/media/images/career.png" alt="Career"><br><sub>Career</sub></td>
 <td align="center"><img src="docs/media/images/championship.png" alt="Championship"><br><sub>Championship</sub></td>
 <td align="center"><img src="docs/media/images/team-editor.png" alt="Team editor"><br><sub>Team editor</sub></td>
+</tr>
+</table>
+
+## Videos
+
+> **Note:** the videos have no sound. MonoGame does not expose the mixed audio output, so the game's recorder (F3) captures only the picture.
+
+Click an image to open the video.
+
+<table>
+<tr>
+<td align="center"><a href="docs/media/videos/chaos.mp4"><img src="docs/media/images/video-chaos.png" alt="An ambulance without brakes"></a><br><sub>▶ An ambulance without brakes</sub></td>
+<td align="center"><a href="docs/media/videos/goal.mp4"><img src="docs/media/images/video-goal.png" alt="A goal, right on time"></a><br><sub>▶ A goal, right on time</sub></td>
+<td align="center"><a href="docs/media/videos/career.mp4"><img src="docs/media/images/video-career.png" alt="Career: chapter 2"></a><br><sub>▶ Career: chapter 2</sub></td>
 </tr>
 </table>
 
@@ -119,9 +135,10 @@ types and **mandatory XML documentation** for every public member.
 `scripts/publish.ps1` (PowerShell 7.4 or newer) runs the tests and builds a self-contained
 package per system in `artifacts/release/<version>/`.
 
-## License
+## Contributing and license
 
-The code is under the [MIT License](LICENSE).
+Contributions are welcome: see [CONTRIBUTING](CONTRIBUTING.md). The code is under the
+[MIT License](LICENSE).
 
 ## Credits
 

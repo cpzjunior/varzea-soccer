@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using VarzeaSoccer.Core;
 using VarzeaSoccer.Localization;
 
 namespace VarzeaSoccer.Scenes;
@@ -148,6 +149,21 @@ public enum Topic
 
     /// <summary>A cup of something.</summary>
     Cup,
+
+    /// <summary>The match starts, in a pasture.</summary>
+    Pasture,
+
+    /// <summary>The match starts, between two houses.</summary>
+    Cage,
+
+    /// <summary>The match starts, and the river was here.</summary>
+    Flood,
+
+    /// <summary>The match starts, on concrete.</summary>
+    Concrete,
+
+    /// <summary>The match starts, in an abandoned stadium.</summary>
+    Ruin,
 }
 
 /// <summary>
@@ -253,8 +269,20 @@ public sealed class Narrator
         Topic.StampedeWarning or Topic.Stampede or Topic.PoppedBallWarning or Topic.PoppedBall or Topic.Watermelon
             or Topic.AmbulanceWarning or Topic.Ambulance or Topic.BeesWarning or Topic.Bees or Topic.InvaderSave => 6,
         Topic.Cut or Topic.Trip or Topic.Dummy or Topic.DroneDown or Topic.InvaderMiss or Topic.GoldenGoal => 4,
-        >= Topic.Clog and <= Topic.Cup => 4,
+        >= Topic.Clog and <= Topic.Ruin => 4,
         _ => 8,
+    };
+
+    /// <summary>What to say when a match starts on a ground.</summary>
+    /// <param name="pitch">The ground.</param>
+    public static Topic KickoffOn(PitchId pitch) => pitch switch
+    {
+        PitchId.Pasture => Topic.Pasture,
+        PitchId.Cage => Topic.Cage,
+        PitchId.Flood => Topic.Flood,
+        PitchId.Concrete => Topic.Concrete,
+        PitchId.Ruin => Topic.Ruin,
+        _ => Topic.Kickoff,
     };
 
     /// <summary>

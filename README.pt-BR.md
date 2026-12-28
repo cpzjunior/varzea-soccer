@@ -26,6 +26,8 @@ Na gíria, "virou várzea" é quando ninguém mais manda em nada. O jogo honra o
 - **Uma vaca:** ela mora ali. Bloqueia chute e pode levar caneta.
 - **Caos em quatro níveis:** cachorro que rouba a bola, estouro da boiada, goleiro no telefone,
   chinelada de mãe, abelhas, melancia no lugar da bola, ambulância sem freio e mais.
+- **Seis campos:** terrão, pasto com três vacas, cercadinho entre duas casas, campo da enchente,
+  quadra de cimento e estádio abandonado. Nos campeonatos, cada time tem o seu.
 - **203 times de 24 países:** cada um com a sua piada, falas do narrador e provocações.
 - **Carreira com história:** nove países (Brasil, Argentina, Itália, Inglaterra, Espanha,
   Portugal, França, Alemanha e Holanda), seis etapas em cada um, do churrasco do bairro ao
@@ -58,6 +60,20 @@ As telas estão em inglês; o jogo também está em português.
 <td align="center"><img src="docs/media/images/career.png" alt="Carreira"><br><sub>Carreira</sub></td>
 <td align="center"><img src="docs/media/images/championship.png" alt="Campeonato"><br><sub>Campeonato</sub></td>
 <td align="center"><img src="docs/media/images/team-editor.png" alt="Editor de times"><br><sub>Editor de times</sub></td>
+</tr>
+</table>
+
+## Vídeos
+
+> **Nota:** os vídeos não têm som. O MonoGame não expõe a saída de áudio já mixada, então o gravador do jogo (F3) captura só a imagem.
+
+Clique em uma imagem para abrir o vídeo.
+
+<table>
+<tr>
+<td align="center"><a href="docs/media/videos/chaos.mp4"><img src="docs/media/images/video-chaos.png" alt="Uma ambulância sem freio"></a><br><sub>▶ Uma ambulância sem freio</sub></td>
+<td align="center"><a href="docs/media/videos/goal.mp4"><img src="docs/media/images/video-goal.png" alt="Um gol, na hora certa"></a><br><sub>▶ Um gol, na hora certa</sub></td>
+<td align="center"><a href="docs/media/videos/career.mp4"><img src="docs/media/images/video-career.png" alt="Carreira: capítulo 2"></a><br><sub>▶ Carreira: capítulo 2</sub></td>
 </tr>
 </table>
 
@@ -120,9 +136,10 @@ types e **documentação XML obrigatória** em todo membro público.
 `scripts/publish.ps1` (PowerShell 7.4 ou mais novo) roda os testes e gera um pacote autocontido
 por sistema em `artifacts/release/<versão>/`.
 
-## Licença
+## Contribuição e licença
 
-O código está sob a [licença MIT](LICENSE).
+Contribuições são bem-vindas: veja o [CONTRIBUTING](CONTRIBUTING.pt-BR.md). O código está sob
+a [licença MIT](LICENSE).
 
 ## Créditos
 
