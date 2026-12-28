@@ -151,6 +151,78 @@ public sealed class MyScene : Scene
 }
 ```
 
+## Gerar as versões de navegador e Android
+
+As duas compilam os mesmos arquivos do jogo de desktop; cada projeto só acrescenta um ponto de
+entrada e uma classe de plataforma. Elas não estão na solution, porque precisam de ferramentas
+extras e o jogo de desktop não.
+
+### Navegador
+
+**Usa:** o projeto `src/VarzeaSoccer.Web`, o .NET compilado para WebAssembly e uma prévia do
+MonoGame, a primeira com suporte à web.
+
+**Instale**, só uma vez (o `dotnet-serve` é um pequeno servidor web para testar):
+
+```bash
+dotnet workload restore src/VarzeaSoccer.Web/VarzeaSoccer.Web.csproj
+dotnet tool install -g dotnet-serve
+```
+
+**Gere e teste:**
+
+```bash
+dotnet publish src/VarzeaSoccer.Web -c Release -o artifacts/web
+dotnet serve -d artifacts/web/wwwroot -p 8080
+```
+
+Abra `http://localhost:8080`. Abrir o `index.html` direto do disco não funciona. Para publicar,
+envie o conteúdo de `artifacts/web/wwwroot` para o itch.io ou o GitHub Pages como está. Os saves
+ficam no navegador do jogador.
+
+### Android
+
+**Usa:** o projeto `src/VarzeaSoccer.Android`, o MonoGame estável, o Android SDK e um JDK. O Visual
+Studio não é necessário.
+
+**Instale**, só uma vez. O segundo comando baixa o Android SDK e o JDK para `C:\android` e aceita
+as licenças do Android; os dois últimos dizem ao build onde eles estão. No Linux e no macOS, troque
+as pastas e defina as duas variáveis no seu shell.
+
+```powershell
+dotnet workload install android
+dotnet build src/VarzeaSoccer.Android -t:InstallAndroidDependencies -f net10.0-android "-p:AndroidSdkDirectory=C:\android\sdk" "-p:JavaSdkDirectory=C:\android\jdk" -p:AcceptAndroidSDKLicenses=True
+[Environment]::SetEnvironmentVariable('ANDROID_HOME', 'C:\android\sdk', 'User')
+[Environment]::SetEnvironmentVariable('JAVA_HOME', 'C:\android\jdk', 'User')
+```
+
+Depois, abra um novo terminal. Se você usa o Visual Studio, a carga de trabalho "Desenvolvimento de
+interface do usuário de aplicativo multiplataforma do .NET" substitui este passo.
+
+**Gere e teste**, com um celular conectado (depuração USB ligada) ou um emulador aberto:
+
+```bash
+dotnet build src/VarzeaSoccer.Android -t:Run
+```
+
+Para ter um `.apk` e copiar para o celular, use `./scripts/publish.ps1 -Android`
+([Publicar uma release](#publicar-uma-release)).
+
+Para atender outro sistema, implemente `Platform/IGamePlatform.cs` em um projeto como esses.
+
+## Publicar uma release
+
+Escreva a mesma versão em `<Version>` (`VarzeaSoccer.csproj`) e em `GameInfo.Version`, e rode isto na raiz
+do repositório (PowerShell 7.4 ou mais novo):
+
+```powershell
+./scripts/publish.ps1 -Web -Android
+```
+
+O script roda os testes e deixa os pacotes em `artifacts/release/<version>/`. Sem `-Web` e `-Android`,
+ele só gera os de desktop. O `.apk` leva a assinatura deste computador: basta para instalar à mão, mas
+não para a Play Store.
+
 ## Ver o final sem jogar tudo
 
 Em compilações Debug, **F9** vence e **F10** perde a partida atual.

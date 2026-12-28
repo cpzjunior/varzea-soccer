@@ -65,7 +65,9 @@ public sealed class CareerTeamScene : Scene
         _menu.Draw(renderer);
         renderer.FillRect(110f, 494f, 1060f, 150f, renderer.Theme.Panel * 0.94f);
         TeamCard.Draw(renderer, Text, TeamCatalog.Find(_team)!, Services.Settings.TeamStrength);
-        renderer.DrawTextCentered(renderer.UiFont, Text.Get("career.countries"), new(640f, 466f), renderer.Theme.TextDim, 0.6f);
+
+        // In two lines when the buttons for fingers are on both sides.
+        renderer.DrawWrapped(renderer.UiFont, Text.Get("career.countries"), 640f, Input.UsingTouch ? 444f : 456f, Input.UsingTouch ? 860f : 1240f, renderer.Theme.TextDim, 0.6f);
         ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));
     }
 

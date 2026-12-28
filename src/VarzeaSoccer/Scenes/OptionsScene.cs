@@ -92,8 +92,8 @@ public sealed class OptionsScene : Scene
             .Add(_tauntsItem)
             .Add(_strengthItem);
 
-        // It needs a keyboard, and nobody changes shirts in the middle of a match.
-        if (services.Platform.HasWindow && returnTo is MainMenuScene)
+        // Nobody changes shirts in the middle of a match.
+        if (returnTo is MainMenuScene)
         {
             _menu.Add(new ButtonItem(() => Text.Get("options.editTeams"), () => Services.Scenes.Switch(new TeamEditorScene(Services, this))));
         }
@@ -122,7 +122,7 @@ public sealed class OptionsScene : Scene
 
     /// <summary>Explains the highlighted row when it needs explaining; otherwise the controls.</summary>
     private string ContextHelp() =>
-        Text.Get(_menu.Selected == _effectsItem ? "options.visualEffects.help" : _menu.Selected == _tauntsItem ? "options.taunts.help" : _menu.Selected == _strengthItem ? "options.teamStrength.help" : "controls.line1");
+        _menu.Selected == _effectsItem ? Text.Get("options.visualEffects.help") : _menu.Selected == _tauntsItem ? Text.Get("options.taunts.help") : _menu.Selected == _strengthItem ? Text.Get("options.teamStrength.help") : Services.Hint("controls.line1");
 
     /// <summary>"On" or "Off" in the current language.</summary>
     private string OnOffText(bool value) => Text.Get(value ? "options.on" : "options.off");

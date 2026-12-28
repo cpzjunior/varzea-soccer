@@ -36,6 +36,7 @@ public sealed class ShootoutScene : Scene
     private readonly Team _rival;
     private readonly float[] _joy = new float[2];
     private readonly float[] _grief = new float[2];
+    private readonly TouchControls _touch = new();
     private Turn _turn = Turn.Ready;
     private Side _kicker;
     private PenaltyOutcome _outcome;
@@ -97,6 +98,7 @@ public sealed class ShootoutScene : Scene
     {
         _seconds += deltaSeconds;
         _clock += deltaSeconds;
+        _touch.Update(Input.Touches);
         _effects.Update(deltaSeconds);
         for (var side = 0; side < 2; side++)
         {
@@ -132,12 +134,17 @@ public sealed class ShootoutScene : Scene
         _effects.DrawParticles(renderer);
         DrawBoard(renderer);
         DrawTexts(renderer);
+        if (Input.UsingTouch && _turn == Turn.Ready)
+        {
+            TouchDrawing.DrawStick(renderer, _touch);
+            TouchDrawing.DrawButton(renderer, MatchButton.Shoot, Text.Get(IsMyKick ? "touch.shoot" : "touch.dive"), _touch.IsHeld(MatchButton.Shoot));
+        }
     }
 
     /// <summary>Before the kick: the person chooses, and then the computer does.</summary>
     private void Aim(float deltaSeconds)
     {
-        var input = PlayerControls.Read(Input);
+        var input = PlayerControls.Read(Input, _touch);
         if (MathF.Abs(input.Move.Y) > 0.4f)
         {
             _aim = input.Move.Y < 0f ? -1 : 1;
@@ -145,6 +152,15 @@ public sealed class ShootoutScene : Scene
         else if (MathF.Abs(input.Move.X) > 0.4f)
         {
             _aim = 0;
+        }
+
+        foreach (var touch in Input.Touches)
+        {
+            // Pointing at the goal is even easier than the stick.
+            if (touch.Started && CornerAt(touch.Position) is { } corner)
+            {
+                _aim = corner;
+            }
         }
 
         // The button may still be down from the last kick.
@@ -172,6 +188,16 @@ public sealed class ShootoutScene : Scene
             _dive = _random.NextSingle() < insight ? _aim : _random.Next(-1, 2);
             Kick(_power);
         }
+    }
+
+    /// <summary>Corner of the goal that a finger points at (-1, 0 or 1), or null outside the goal.</summary>
+    private int? CornerAt(Vector2 point)
+    {
+        var goal = _view.ToScreen(new NVector2(Pitch.Dirt.Width, Pitch.Dirt.Height / 2f));
+        var offset = point - goal;
+        return offset.X < -110f || MathF.Abs(offset.Y) > CornerDistance * 1.7f || TouchLayout.MatchButtonAt(point) is not null
+            ? null
+            : (int)MathF.Round(Math.Clamp(offset.Y / CornerDistance, -1f, 1f));
     }
 
     /// <summary>The ball leaves.</summary>
@@ -333,7 +359,7 @@ public sealed class ShootoutScene : Scene
             renderer.FillRect(190f, 556f, 900f, 62f, Color.Black * 0.66f);
             var title = _shootout.IsSuddenDeath ? "shootout.sudden" : IsMyKick ? "shootout.kick" : "shootout.defend";
             renderer.DrawTextCentered(renderer.UiFont, Text.Get(title), new Vector2(640f, 573f), new Color(255, 214, 90), 0.8f);
-            renderer.DrawTextCentered(renderer.UiFont, Text.Get(IsMyKick ? "shootout.kick.help" : "shootout.defend.help"), new Vector2(640f, 601f), Color.White, 0.6f);
+            renderer.DrawTextCentered(renderer.UiFont, Services.Hint(IsMyKick ? "shootout.kick.help" : "shootout.defend.help"), new Vector2(640f, 601f), Color.White, 0.6f);
             return;
         }
 

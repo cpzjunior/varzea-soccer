@@ -127,7 +127,9 @@ tiempo están.
 | Reglas como datos | `Pitch`, `Championship`, `CareerPath`, `TeamCatalog` | Lo nuevo es una línea nueva, no código nuevo |
 | Puertos y adaptadores | `Platform/IGamePlatform.cs` | La pantalla pregunta "¿puedo salir?", nunca "¿esto es Windows?" |
 
-Por ahora solo existe el adaptador de escritorio, `DesktopPlatform`.
+Hay tres adaptadores: `DesktopPlatform`, `WebPlatform` (`src/VarzeaSoccer.Web`) y `AndroidPlatform`
+(`src/VarzeaSoccer.Android`). Los dos últimos proyectos compilan los mismos archivos, porque cada uno
+necesita su propio paquete de MonoGame.
 
 ## Archivos guardados que nunca rompen el juego
 

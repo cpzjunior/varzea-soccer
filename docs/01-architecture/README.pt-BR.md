@@ -127,7 +127,9 @@ ouve e aperta. A física e o computador nunca precisam saber em que tempo estão
 | Regras como dados | `Pitch`, `Championship`, `CareerPath`, `TeamCatalog` | Novidade é uma linha nova, não código novo |
 | Portas e adaptadores | `Platform/IGamePlatform.cs` | A tela pergunta "posso fechar?", nunca "isto é Windows?" |
 
-Por enquanto só existe o adaptador de desktop, `DesktopPlatform`.
+São três adaptadores: `DesktopPlatform`, `WebPlatform` (`src/VarzeaSoccer.Web`) e `AndroidPlatform`
+(`src/VarzeaSoccer.Android`). Os dois últimos projetos compilam os mesmos arquivos, porque cada um precisa
+do próprio pacote do MonoGame.
 
 ## Gravações que nunca quebram o jogo
 

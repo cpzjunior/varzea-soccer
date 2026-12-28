@@ -57,6 +57,7 @@ public sealed class MatchScene : Scene
     private readonly float[] _grief = new float[2];
     private float _ballRoll;
     private float _bannerAge = 99f;
+    private readonly TouchControls _touch = new();
     private string _bannerKey = string.Empty;
     private float _endSeconds;
     private MatchFinished? _result;
@@ -163,13 +164,14 @@ public sealed class MatchScene : Scene
     /// <inheritdoc />
     public override void Update(float deltaSeconds)
     {
+        _touch.Update(Input.Touches);
         if (_isPaused)
         {
             _pauseMenu.Update(Input, Services.Audio);
             return;
         }
 
-        if (Input.Pause && _match.Phase != MatchPhase.Finished)
+        if ((Input.Pause || Input.Touches.Any(touch => touch.Started && TouchLayout.IsOnPause(touch.Position))) && _match.Phase != MatchPhase.Finished)
         {
             Services.Audio.Play(SoundCue.MenuBack);
             _pauseMenu.Select(0);
@@ -242,7 +244,7 @@ public sealed class MatchScene : Scene
     /// <summary>What the person wants, in the coordinates of the match.</summary>
     private HumanInput ReadControls()
     {
-        var input = PlayerControls.Read(Input);
+        var input = PlayerControls.Read(Input, _touch);
         return IsMirrored ? input with { Move = input.Move with { X = -input.Move.X } } : input;
     }
 
@@ -264,11 +266,40 @@ public sealed class MatchScene : Scene
 
         DrawScoreboard(renderer);
         DrawNarrator(renderer);
+        if (Input.UsingTouch && !_isPaused && _match.Phase != MatchPhase.Finished)
+        {
+            DrawTouchControls(renderer);
+        }
+
         DrawBanner(renderer);
         if (_isPaused)
         {
             DrawPause(renderer);
         }
+    }
+
+    /// <summary>Stick and buttons. The words on them change with what each one would do now.</summary>
+    private void DrawTouchControls(Renderer renderer)
+    {
+        TouchDrawing.DrawPause(renderer);
+        TouchDrawing.DrawStick(renderer, _touch);
+        void Button(MatchButton button, string key, bool isUseful = true) =>
+            TouchDrawing.DrawButton(renderer, button, Text.Get(key), _touch.IsHeld(button), isUseful);
+
+        var selected = _human.Selected;
+        if (selected is not null && _match.Carrier == selected)
+        {
+            Button(MatchButton.Pass, "touch.pass");
+            Button(MatchButton.Shoot, "touch.shoot");
+            Button(MatchButton.Cross, "touch.cross");
+            Button(MatchButton.Trick, "touch.cut", selected.CutCooldown <= 0f);
+            return;
+        }
+
+        Button(MatchButton.Pass, "touch.change");
+        Button(MatchButton.Shoot, _match.Ball.IsLofted && _match.Carrier is null ? "touch.header" : "touch.mark");
+        Button(MatchButton.Cross, "touch.slide", _match.SlideRestOf(Side.Left) <= 0f);
+        Button(MatchButton.Trick, "touch.dummy", selected is not null && _match.Receiver == selected && !_match.Ball.IsLofted);
     }
 
     /// <summary>Opens fast, stays to be read, and folds before the kickoff.</summary>
@@ -475,9 +506,9 @@ public sealed class MatchScene : Scene
         {
             renderer.FillRect(150f, 296f, 980f, 158f, Color.Black * 0.72f);
             renderer.DrawTextCentered(renderer.UiFont, $"{_setup.Mine.Initials} x {_setup.Rival.Initials}", new Vector2(640f, 326f), new Color(255, 214, 90), 1.3f);
-            renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line1"), new Vector2(640f, 366f), Color.White, 0.68f);
-            renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line2"), new Vector2(640f, 396f), Color.White, 0.68f);
-            renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line3"), new Vector2(640f, 426f), new Color(255, 214, 90), 0.68f);
+            renderer.DrawTextCentered(renderer.UiFont, Services.Hint("controls.line1"), new Vector2(640f, 366f), Color.White, 0.68f);
+            renderer.DrawTextCentered(renderer.UiFont, Services.Hint("controls.line2"), new Vector2(640f, 396f), Color.White, 0.68f);
+            renderer.DrawTextCentered(renderer.UiFont, Services.Hint("controls.line3"), new Vector2(640f, 426f), new Color(255, 214, 90), 0.68f);
             return;
         }
 
@@ -501,9 +532,9 @@ public sealed class MatchScene : Scene
         renderer.FillRect(170f, 190f, 940f, 400f, renderer.Theme.Panel);
         ScreenDrawing.DrawTitle(renderer, Text.Get("pause.title"), 214f);
         _pauseMenu.Draw(renderer);
-        renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line1"), new Vector2(640f, 516f), renderer.Theme.TextDim, 0.62f);
-        renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line2"), new Vector2(640f, 541f), renderer.Theme.TextDim, 0.62f);
-        renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line3"), new Vector2(640f, 566f), renderer.Theme.TextDim, 0.62f);
+        renderer.DrawTextCentered(renderer.UiFont, Services.Hint("controls.line1"), new Vector2(640f, 516f), renderer.Theme.TextDim, 0.62f);
+        renderer.DrawTextCentered(renderer.UiFont, Services.Hint("controls.line2"), new Vector2(640f, 541f), renderer.Theme.TextDim, 0.62f);
+        renderer.DrawTextCentered(renderer.UiFont, Services.Hint("controls.line3"), new Vector2(640f, 566f), renderer.Theme.TextDim, 0.62f);
     }
 
     /// <summary>Closes the pause menu.</summary>

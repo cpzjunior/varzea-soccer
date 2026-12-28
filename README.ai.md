@@ -15,6 +15,7 @@ The game has a quick match, 23 championships, nine country careers with six stag
 * Build and run: `dotnet run --project src/VarzeaSoccer`. Tests: `dotnet test`.
 * Solution: `VarzeaSoccer.sln` with one game project (`src/VarzeaSoccer`) and one xUnit project (`tests/VarzeaSoccer.Tests`).
 * Shared build rules in `Directory.Build.props`: net10.0, nullable enabled, implicit usings disabled, warnings as errors. The game project also generates XML documentation, so every public member needs a `/// <summary>` (CS1591).
+* Platforms: desktop (`src/VarzeaSoccer`), browser (`src/VarzeaSoccer.Web`) and Android (`src/VarzeaSoccer.Android`) share the source files; differences are behind `Platform/IGamePlatform.cs`. The last two are not in the solution and need .NET workloads.
 * Layer rule: `Core/` is pure C# (System.Numerics) and never references MonoGame. Other folders (Scenes, UI, Rendering, Input, Audio, Localization, Settings) may depend on Core.
 * Core convention: the left team always attacks right.
 * Match rules: 3 to 7 players per side, no fouls; knockout matches use a 60 s golden goal and then a shootout.
@@ -37,6 +38,6 @@ The game has a quick match, 23 championships, nine country careers with six stag
 * F2 saves a PNG screenshot and F3 starts and stops an MP4 recording without sound (needs ffmpeg on the PATH), in Debug and Release builds.
 * Documentation: five chapters in `docs/` (`01-architecture`, `02-match`, `03-how-to`, `04-chaos-and-career`, `05-art-and-audio`), each with `README.md` (en), `.es`, `.it`, `.pt-BR` and a dense `README.ai.md`.
 * Media: in-game screenshots (PNG, 1280x720, F2, UI in English) in `docs/media/images/` and gameplay videos (MP4, H.264, 1280x720, 53 fps, trimmed from F3 recordings, no audio track) in `docs/media/videos/`; the `video-*.png` images are stills from the videos.
-* Releases: `scripts/publish.ps1` (PowerShell 7.4+) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes one self-contained package per runtime to `artifacts/release/<version>/`.
+* Releases: `scripts/publish.ps1` (PowerShell 7.4+) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes one self-contained package per runtime to `artifacts/release/<version>/`; `-Web` and `-Android` add the browser `.zip` and the `.apk`.
 * Code, comments and XML documentation are written in English. Human READMEs exist in en, es, it and pt-BR, following the `README.{locale}.md` naming pattern.
 * License: MIT (`LICENSE`). Contribution rules for agents: `CONTRIBUTING.ai.md`; for humans: `CONTRIBUTING.md` and its locales.

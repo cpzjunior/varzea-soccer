@@ -80,8 +80,18 @@ Click an image to open the video.
 
 ## Requirements
 
-The [.NET 10 SDK](https://dotnet.microsoft.com/download). MonoGame (DesktopGL 3.8.6.1) comes
-with the build. To record video, [ffmpeg](https://ffmpeg.org) must be on the PATH.
+The desktop game only needs the [.NET 10 SDK](https://dotnet.microsoft.com/download). The other
+versions are optional:
+
+| Version | Project | MonoGame | Install besides .NET |
+|---|---|---|---|
+| Desktop (Windows, Linux, macOS) | `src/VarzeaSoccer` | DesktopGL 3.8.6.1 | Nothing |
+| Browser | `src/VarzeaSoccer.Web` | WebGL2 3.8.7-preview.1 (a preview) | `wasm-tools` workload |
+| Android 9 or newer | `src/VarzeaSoccer.Android` | Android 3.8.6.1 | `android` workload, Android SDK and a JDK |
+
+The commands are in [Build the browser and Android versions](docs/03-how-to/README.md#build-the-browser-and-android-versions).
+
+To record video, [ffmpeg](https://ffmpeg.org) must be on the PATH.
 
 ## Run
 

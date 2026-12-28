@@ -126,7 +126,9 @@ persona vede, sente e preme. La fisica e il computer non devono mai sapere in qu
 | Regole come dati | `Pitch`, `Championship`, `CareerPath`, `TeamCatalog` | Una novità è una riga nuova, non codice nuovo |
 | Porte e adattatori | `Platform/IGamePlatform.cs` | La schermata chiede "posso uscire?", mai "è Windows?" |
 
-Per ora esiste solo l'adattatore desktop, `DesktopPlatform`.
+Gli adattatori sono tre: `DesktopPlatform`, `WebPlatform` (`src/VarzeaSoccer.Web`) e `AndroidPlatform`
+(`src/VarzeaSoccer.Android`). Gli ultimi due progetti compilano gli stessi file, perché ognuno richiede il
+proprio pacchetto MonoGame.
 
 ## Salvataggi che non rompono mai il gioco
 

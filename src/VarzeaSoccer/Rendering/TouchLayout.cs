@@ -27,6 +27,22 @@ public enum MenuButton
     Back,
 }
 
+/// <summary>Buttons under the right thumb during a match, placed like the ones of a gamepad.</summary>
+public enum MatchButton
+{
+    /// <summary>Pass, or change player: at the bottom.</summary>
+    Pass,
+
+    /// <summary>Shoot, mark or head: on the right.</summary>
+    Shoot,
+
+    /// <summary>Cross or slide: on the left.</summary>
+    Cross,
+
+    /// <summary>Cut, or let a pass go through: at the top. The two never make sense at the same time.</summary>
+    Trick,
+}
+
 /// <summary>
 /// Where the on-screen buttons of the touch controls sit, on the 1280x720 virtual screen.
 /// Shared by the drawing and the input, so what is seen is what is touched.
@@ -51,8 +67,36 @@ public static class TouchLayout
     /// <summary>Drawn radius of the button that leaves the screen.</summary>
     public const float MenuBackRadius = 46f;
 
+    /// <summary>Where the rows of a menu begin and end, to stay clear of the buttons.</summary>
+    public const float MenuLeft = 214f;
+
+    /// <summary>See <see cref="MenuLeft"/>.</summary>
+    public const float MenuRight = 1092f;
+
     /// <summary>How far down the menu buttons go on screens with something to read above a menu at the bottom.</summary>
     public const float LowMenuShift = 176f;
+
+    /// <summary>Drawn radius of the buttons of a match.</summary>
+    public const float MatchButtonRadius = 50f;
+
+    /// <summary>How far the thumb goes for a full run.</summary>
+    public const float StickRadius = 84f;
+
+    /// <summary>Where the stick waits for a thumb. It moves to wherever the thumb lands.</summary>
+    public static readonly Vector2 StickHome = new(150f, 560f);
+
+    /// <summary>Center of the pause button.</summary>
+    public static readonly Vector2 Pause = new(1234f, 46f);
+
+    /// <summary>Drawn radius of the pause button.</summary>
+    public const float PauseRadius = 30f;
+
+    /// <summary>The left part of the screen is all stick, except the top, where the score is.</summary>
+    private static readonly Rectangle StickArea = new(0, 130, 600, 590);
+
+    private static readonly Vector2 MatchPad = new(1120f, 560f);
+
+    private const float MatchButtonDistance = 88f;
 
     /// <summary>The middle of the pad has no direction, so an indecisive tap does nothing.</summary>
     private const float MenuPadDeadZone = 18f;
@@ -102,5 +146,84 @@ public static class TouchLayout
         return MathF.Abs(side.X) > MathF.Abs(side.Y)
             ? side.X < 0f ? MenuButton.Left : MenuButton.Right
             : side.Y < 0f ? MenuButton.Up : MenuButton.Down;
+    }
+
+    /// <summary>Center of a button of the match.</summary>
+    /// <param name="button">Which one.</param>
+    public static Vector2 CenterOf(MatchButton button) => MatchPad + MatchButtonDistance * button switch
+    {
+        MatchButton.Pass => new Vector2(0f, 1f),
+        MatchButton.Shoot => new Vector2(1f, 0f),
+        MatchButton.Cross => new Vector2(-1f, 0f),
+        _ => new Vector2(0f, -1f),
+    };
+
+    /// <summary>The button of the match at a point, or null. Between two of them, the closest.</summary>
+    /// <param name="point">Position on the virtual screen.</param>
+    public static MatchButton? MatchButtonAt(Vector2 point)
+    {
+        MatchButton? closest = null;
+        var shortest = MatchButtonRadius + Margin;
+        foreach (var button in Enum.GetValues<MatchButton>())
+        {
+            var distance = Vector2.Distance(point, CenterOf(button));
+            if (distance <= shortest)
+            {
+                closest = button;
+                shortest = distance;
+            }
+        }
+
+        return closest;
+    }
+
+    /// <summary>True if a thumb that lands there takes the stick.</summary>
+    /// <param name="point">Position on the virtual screen.</param>
+    public static bool IsOnStickArea(Vector2 point) => StickArea.Contains(point.ToPoint());
+
+    /// <summary>True if a point is on the pause button.</summary>
+    /// <param name="point">Position on the virtual screen.</param>
+    public static bool IsOnPause(Vector2 point) => Vector2.Distance(point, Pause) <= PauseRadius + Margin;
+}
+
+/// <summary>Draws the touch controls of the match and of the penalties, see-through, over the game.</summary>
+public static class TouchDrawing
+{
+    private static readonly Color Ink = new(16, 18, 24);
+
+    /// <summary>The stick: where it is held, or where it waits.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="controls">The fingers.</param>
+    public static void DrawStick(Renderer renderer, TouchControls controls)
+    {
+        var strength = controls.IsStickHeld ? 1f : 0.55f;
+        renderer.FillCircle(controls.StickCenter, TouchLayout.StickRadius, Ink * (0.42f * strength));
+        renderer.FillCircle(controls.StickThumb, 38f, Color.White * (0.5f * strength));
+    }
+
+    /// <summary>A button of the match.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    /// <param name="button">Which one.</param>
+    /// <param name="label">What it does now.</param>
+    /// <param name="isHeld">True while a finger is on it.</param>
+    /// <param name="isUseful">False to show it faint, when it would do nothing.</param>
+    public static void DrawButton(Renderer renderer, MatchButton button, string label, bool isHeld, bool isUseful = true)
+    {
+        var center = TouchLayout.CenterOf(button);
+        var strength = isUseful ? 1f : 0.4f;
+        renderer.FillCircle(center, TouchLayout.MatchButtonRadius, (isHeld ? renderer.Theme.Accent : Ink) * (0.62f * strength));
+
+        // Long words shrink instead of leaving the button.
+        var scale = MathF.Min(0.7f, 88f / MathF.Max(1f, renderer.MeasureWidth(renderer.UiFont, label)));
+        renderer.DrawTextCentered(renderer.UiFont, label, center, (isHeld ? Ink : Color.White) * strength, scale);
+    }
+
+    /// <summary>The pause button.</summary>
+    /// <param name="renderer">Where to draw.</param>
+    public static void DrawPause(Renderer renderer)
+    {
+        renderer.FillCircle(TouchLayout.Pause, TouchLayout.PauseRadius, Ink * 0.62f);
+        renderer.FillRect(TouchLayout.Pause.X - 9f, TouchLayout.Pause.Y - 11f, 6f, 22f, Color.White);
+        renderer.FillRect(TouchLayout.Pause.X + 3f, TouchLayout.Pause.Y - 11f, 6f, 22f, Color.White);
     }
 }

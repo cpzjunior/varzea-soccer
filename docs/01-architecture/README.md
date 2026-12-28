@@ -128,7 +128,9 @@ half it is.
 | Data-driven rules | `Pitch`, `Championship`, `CareerPath`, `TeamCatalog` | Something new is a new line, not new code |
 | Ports and adapters | `Platform/IGamePlatform.cs` | Scenes ask "can I quit?", never "is this Windows?" |
 
-Only the desktop adapter, `DesktopPlatform`, exists so far.
+There are three adapters: `DesktopPlatform`, `WebPlatform` (`src/VarzeaSoccer.Web`) and
+`AndroidPlatform` (`src/VarzeaSoccer.Android`). The last two projects compile the same source files,
+because each one needs its own MonoGame package.
 
 ## Saves that never break the game
 

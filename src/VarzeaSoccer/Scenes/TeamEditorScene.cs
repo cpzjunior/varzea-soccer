@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
 using VarzeaSoccer.Audio;
 using VarzeaSoccer.Core.Teams;
@@ -20,6 +21,9 @@ public sealed class TeamEditorScene : Scene
     /// <summary>Longer texts are cut in the rows; the panel and the box show them whole.</summary>
     private const int VisibleLetters = 76;
 
+    /// <summary>With the buttons for fingers beside them, the rows are narrower.</summary>
+    private const int VisibleLettersWithTouch = 38;
+
     private static readonly KitColor[] Colors = Enum.GetValues<KitColor>();
     private static readonly Rectangle OkButton = new(430, 474, 200, 50);
     private static readonly Rectangle CancelButton = new(650, 474, 200, 50);
@@ -34,6 +38,8 @@ public sealed class TeamEditorScene : Scene
     private string _tag;
     private TextBox? _box;
     private bool _isRestoringAll;
+    private Task<string?>? _question;
+    private Field? _asked;
 
     /// <summary>Builds the editor.</summary>
     /// <param name="services">Shared game services.</param>
@@ -89,7 +95,12 @@ public sealed class TeamEditorScene : Scene
     public override void Update(float deltaSeconds)
     {
         Services.Backdrop.Update(deltaSeconds);
-        if (_isRestoringAll)
+        if (_question is not null)
+        {
+            // The keyboard of the system is over the game.
+            ReadAnswer(_question);
+        }
+        else if (_isRestoringAll)
         {
             _restoreMenu.Update(Input, Services.Audio);
         }
@@ -139,7 +150,7 @@ public sealed class TeamEditorScene : Scene
         }
 
         var help = selected == _firstKit || selected == _secondKit ? "editor.kit.help" : selected == _nameItem ? "editor.name.help" : field is not null ? "editor.text.help" : "editor.help";
-        renderer.DrawText(renderer.UiFont, Text.Get(help), new Vector2(700f, 636f), renderer.Theme.TextDim, TextAlign.Center, 0.55f);
+        renderer.DrawText(renderer.UiFont, (help == "editor.text.help" ? Services.Hint(help) : Text.Get(help)), new Vector2(700f, 636f), renderer.Theme.TextDim, TextAlign.Center, 0.55f);
     }
 
     /// <summary>The window to write in.</summary>
@@ -150,7 +161,7 @@ public sealed class TeamEditorScene : Scene
         renderer.DrawText(renderer.UiFont, $"{Current.Name}  ·  {_menu.Selected.Label()}", new Vector2(200f, 186f), renderer.Theme.Accent, TextAlign.Left, 0.72f);
         renderer.DrawText(renderer.UiFont, $"{box.Text.Length}/{box.MaxLength}", new Vector2(1080f, 186f), renderer.Theme.TextDim, TextAlign.Right, 0.72f);
         box.Draw(renderer);
-        renderer.DrawText(renderer.UiFont, Text.Get("editor.box.help"), new Vector2(640f, 430f), renderer.Theme.TextDim, TextAlign.Center, 0.58f);
+        renderer.DrawText(renderer.UiFont, Services.Hint("editor.box.help"), new Vector2(640f, 430f), renderer.Theme.TextDim, TextAlign.Center, 0.58f);
         DrawButton(renderer, OkButton, Text.Get("editor.box.ok"));
         DrawButton(renderer, CancelButton, Text.Get("quit.no"));
     }
@@ -191,12 +202,50 @@ public sealed class TeamEditorScene : Scene
         string Shown()
         {
             var text = field.Get();
-            return text.Length > VisibleLetters ? text[..VisibleLetters].TrimEnd() + "..." : text;
+            var limit = Input.UsingTouch ? VisibleLettersWithTouch : VisibleLetters;
+            return text.Length > limit ? text[..limit].TrimEnd() + "..." : text;
         }
 
-        var item = new ButtonItem(field.Label, () => _box = new TextBox(new Rectangle(200, 226, 880, 190), field.MaxLength, TeamEdits.IsAllowed, field.Get()), Shown);
+        var item = new ButtonItem(field.Label, () => Ask(field), Shown);
         _fields[item] = field;
         return item;
+    }
+
+    /// <summary>
+    /// Opens a place to write: the keyboard of the system for fingers, the box for everybody else.
+    /// A system without such a keyboard answers null at once, and then the box opens too.
+    /// </summary>
+    private void Ask(Field field)
+    {
+        if (Input.UsingTouch)
+        {
+            var question = Services.Platform.AskTextAsync(field.Label(), field.Get());
+            if (!question.IsCompleted)
+            {
+                _question = question;
+                _asked = field;
+                return;
+            }
+        }
+
+        _box = new TextBox(new Rectangle(200, 226, 880, 190), field.MaxLength, TeamEdits.IsAllowed, field.Get());
+    }
+
+    /// <summary>Takes the answer once it arrives. Null means cancelled; a failed question changes nothing either.</summary>
+    private void ReadAnswer(Task<string?> question)
+    {
+        if (!question.IsCompleted)
+        {
+            return;
+        }
+
+        if (question.IsCompletedSuccessfully && question.Result is { } text && _asked is { } field)
+        {
+            Write(field, text);
+        }
+
+        _question = null;
+        _asked = null;
     }
 
     /// <summary>A row for a text that has a translation key.</summary>

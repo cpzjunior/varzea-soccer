@@ -81,8 +81,18 @@ Clique em uma imagem para abrir o vídeo.
 
 ## Requisitos
 
-O [.NET 10 SDK](https://dotnet.microsoft.com/download). O MonoGame (DesktopGL 3.8.6.1) vem com
-o build. Para gravar vídeo, o [ffmpeg](https://ffmpeg.org) precisa estar no PATH.
+O jogo de desktop só precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download). As outras
+versões são opcionais:
+
+| Versão | Projeto | MonoGame | O que instalar além do .NET |
+|---|---|---|---|
+| Desktop (Windows, Linux, macOS) | `src/VarzeaSoccer` | DesktopGL 3.8.6.1 | Nada |
+| Navegador | `src/VarzeaSoccer.Web` | WebGL2 3.8.7-preview.1 (uma prévia) | Workload `wasm-tools` |
+| Android 9 ou mais novo | `src/VarzeaSoccer.Android` | Android 3.8.6.1 | Workload `android`, Android SDK e um JDK |
+
+Os comandos estão em [Gerar as versões de navegador e Android](docs/03-how-to/README.pt-BR.md#gerar-as-versões-de-navegador-e-android).
+
+Para gravar vídeo, o [ffmpeg](https://ffmpeg.org) precisa estar no PATH.
 
 ## Executar
 

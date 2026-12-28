@@ -68,7 +68,8 @@ public sealed class Menu
             return;
         }
 
-        _showsButtons = input.UsingTouch;
+        // A menu in a side column has something to read next to it: there, the rows are the buttons.
+        _showsButtons = input.UsingTouch && CenterX == GameInfo.VirtualWidth / 2f;
         var button = _showsButtons ? TouchLayout.PressedMenuButton(input.Touches, ButtonShift) : null;
 
         if (HasOneChoice && button != MenuButton.Confirm)
@@ -318,12 +319,19 @@ public sealed class Menu
         return -1;
     }
 
-    /// <summary>Screen area of a row.</summary>
-    private Rectangle RowBounds(int index) => new(
-        (int)(CenterX - Width / 2f),
-        (int)(Top + index * RowHeight),
-        (int)Width,
-        (int)RowHeight - 8);
+    /// <summary>Screen area of a row. Wide rows get narrower to leave room for the buttons for fingers.</summary>
+    private Rectangle RowBounds(int index)
+    {
+        var left = CenterX - Width / 2f;
+        var right = left + Width;
+        if (_showsButtons)
+        {
+            left = MathF.Max(left, TouchLayout.MenuLeft);
+            right = MathF.Min(right, TouchLayout.MenuRight);
+        }
+
+        return new Rectangle((int)left, (int)(Top + index * RowHeight), (int)(right - left), (int)RowHeight - 8);
+    }
 
     /// <summary>Moves the highlight, wrapping around at both ends.</summary>
     private void MoveSelection(int direction, AudioService audio)

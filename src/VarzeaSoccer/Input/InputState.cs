@@ -94,8 +94,8 @@ public sealed class InputState
     /// <summary>Go back: Esc or the B / Back buttons.</summary>
     public bool Back => Pressed(Keys.Escape) || Pressed(Buttons.B) || Pressed(Buttons.Back);
 
-    /// <summary>Pause a match: Esc, P or Start.</summary>
-    public bool Pause => Pressed(Keys.Escape) || Pressed(Keys.P) || Pressed(Buttons.Start);
+    /// <summary>Pause a match: Esc, P, Start, or Back, which is also the "back" of a phone.</summary>
+    public bool Pause => Pressed(Keys.Escape) || Pressed(Keys.P) || Pressed(Buttons.Start) || Pressed(Buttons.Back);
 
     /// <summary>Erase the last typed character.</summary>
     public bool Erase => Repeats(Keys.Back);
