@@ -1,2 +1,130 @@
-# varzea-soccer
-Arcade várzea soccer with slapstick chaos, built with MonoGame (C#/.NET)
+| 🇺🇸 [en](README.md) | 🇪🇸 [es](README.es.md) | 🇮🇹 [it](README.it.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
+|---|---|---|---|---|
+
+# Varzea Soccer: Inglourious Ballers
+
+A slapstick arcade football game built with MonoGame (C#/.NET). Take a neighborhood team from
+the Sunday barbecue to the world title, on a dirt pitch, with a cow in the middle and no
+referee in sight.
+
+This is a **didactic game**, built with the skill
+[create-didactic-monogame](https://github.com/cpzjunior/skills/tree/main/game-development/create-didactic-monogame): the
+code is fully documented, and [this table](#learn-from-the-code) shows where to start reading.
+
+## What is várzea?
+
+**Várzea** (VAR-zyah) is the flat land beside a river, the kind that floods when it rains. In
+Brazil, neighborhood football grew up on those fields more than a hundred years ago, and the
+name stuck. Várzea football is a dirt pitch, a team of friends, Sunday, barbecue, and nobody
+responsible for anything.
+
+Every country has its own: *Sunday league* mud in England, the *potrero* in Argentina, the
+*campetto* in Italy, the *Bolzplatz* in Germany.
+
+## Features
+
+- **Arcade football:** passes, crosses, headers, charged shots, slide tackles, cuts and
+  dummies, with 3 to 7 players per side. There are no fouls: only life lessons.
+- **A cow:** she lives there. She blocks shots, and she can be nutmegged.
+- **Chaos, in four levels:** a dog that steals the ball, a stampede, a keeper on the phone, a
+  mother's flip-flop, bees, a watermelon used as a ball, an ambulance without brakes and more.
+- **203 teams from 24 countries:** each one with its own joke, narrator lines and fan taunts.
+- **Career with a story:** nine countries (Brazil, Argentina, Italy, England, Spain, Portugal,
+  France, Germany and the Netherlands), six stages each, from the local barbecue to the world
+  title. Earn **reputation** to open the next stage; even defeats count.
+- **23 championships:** cups, leagues, groups with knockout, golden goal and penalties.
+- **Team editor:** change the name, kits, description, narrator lines and taunts of any team.
+- **Options:** 5 languages (English, Português, Español, Italiano, Deutsch), volumes,
+  fullscreen, 4 color themes, and switches for motion effects and for the taunts.
+- **No sound files:** effects and menu music are synthesized in code.
+
+The teams are parodies and puns. The game has no connection with any real club.
+
+## Screenshots
+
+<table>
+<tr>
+<td align="center"><img src="docs/media/images/main-menu.png" alt="Main menu"><br><sub>Main menu</sub></td>
+<td align="center"><img src="docs/media/images/stampede.png" alt="Stampede"><br><sub>Stampede</sub></td>
+<td align="center"><img src="docs/media/images/drone.png" alt="A drone with a message"><br><sub>A drone with a message</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/media/images/keeper-on-the-phone.png" alt="Keeper on the phone"><br><sub>Keeper on the phone</sub></td>
+<td align="center"><img src="docs/media/images/goal.png" alt="Goal, and the banner of the fans"><br><sub>Goal, and the banner of the fans</sub></td>
+<td align="center"><img src="docs/media/images/result.png" alt="Match result"><br><sub>Match result</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/media/images/career.png" alt="Career"><br><sub>Career</sub></td>
+<td align="center"><img src="docs/media/images/championship.png" alt="Championship"><br><sub>Championship</sub></td>
+<td align="center"><img src="docs/media/images/team-editor.png" alt="Team editor"><br><sub>Team editor</sub></td>
+</tr>
+</table>
+
+## Requirements
+
+The [.NET 10 SDK](https://dotnet.microsoft.com/download). MonoGame (DesktopGL 3.8.6.1) comes
+with the build. To record video, [ffmpeg](https://ffmpeg.org) must be on the PATH.
+
+## Run
+
+```bash
+dotnet run --project src/VarzeaSoccer
+dotnet test
+```
+
+The first build restores the MonoGame content tools (`.config/dotnet-tools.json`) and
+builds the fonts.
+
+## How to play
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Run | Arrows | Left stick or D-pad |
+| Pass / change player | S | A |
+| Shoot (hold for power) / header / mark | D | B |
+| Cross / slide tackle | A | X |
+| Cut | Z | Y |
+| Dummy (let the pass go through) | X | LB |
+| Menus | Arrows, Enter, Esc, or the mouse | D-pad, A, B |
+| Pause | Esc or P | Start |
+| Fullscreen | F11 or Alt+Enter | — |
+| Screenshot | F2 | — |
+| Record video (needs ffmpeg, no sound) | F3 | — |
+
+To nutmeg the cow, press pass while you face her with the ball.
+
+In Debug builds, **F9** wins and **F10** loses the current match, handy for exploring the
+later chapters of the career.
+
+## Learn from the code
+
+| Where | What you will learn |
+|---|---|
+| [`Core/Match.cs`](src/VarzeaSoccer/Core/Match.cs) | The rules and physics of a match, in pure C# that does not know MonoGame |
+| [`Core/Ai`](src/VarzeaSoccer/Core/Ai) | How the computer decides, and how your teammates help |
+| [`Core/Chaos`](src/VarzeaSoccer/Core/Chaos) | A director that schedules the jokes, so there is always one coming |
+| [`Core/Championships`](src/VarzeaSoccer/Core/Championships) | Championships as data: formats, draws, tables and brackets |
+| [`Core/Career`](src/VarzeaSoccer/Core/Career) | Stages, reputation and unlock rules |
+| [`Scenes`](src/VarzeaSoccer/Scenes) | One class per screen, and how screens change |
+| [`Content/Lang`](src/VarzeaSoccer/Content/Lang) | Every text of the game, one file per language |
+| [`Audio`](src/VarzeaSoccer/Audio) | Sounds and music synthesized without files |
+| [`scripts/build-sprites.py`](scripts/build-sprites.py) | Sprites drawn by code, painted with any kit |
+| [`tests`](tests/VarzeaSoccer.Tests) | How rules, saves and translations are protected |
+
+Rules enforced by the build: warnings are errors, no implicit usings, nullable reference
+types and **mandatory XML documentation** for every public member.
+
+## Release
+
+`scripts/publish.ps1` (PowerShell 7.4 or newer) runs the tests and builds a self-contained
+package per system in `artifacts/release/<version>/`.
+
+## License
+
+The code is under the [MIT License](LICENSE).
+
+## Credits
+
+Fonts: [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack) and Anonymous Pro
+(Mark Simonson), both under the SIL Open Font License (see `src/VarzeaSoccer/Content/Fonts`).
+Sprites, music and sound effects: original, generated by code.
