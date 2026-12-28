@@ -34,6 +34,9 @@ internal sealed class AndroidPlatform : IGamePlatform
     /// <inheritdoc />
     public bool PausesInBackground => true;
 
+    /// <inheritdoc />
+    public float MusicMix => 1f;
+
     /// <summary>The size is left alone: MonoGame starts with the size of the screen.</summary>
     /// <param name="graphics">Graphics settings, before the first frame.</param>
     public void SetUpScreen(GraphicsDeviceManager graphics)

@@ -50,19 +50,19 @@ public enum MatchButton
 public static class TouchLayout
 {
     /// <summary>Center of the directional pad of the menus: under the left thumb, beside the rows.</summary>
-    public static readonly Vector2 MenuPad = new(106f, 420f);
+    public static readonly Vector2 MenuPad = new(106f, 394f);
 
     /// <summary>Drawn radius of the directional pad.</summary>
     public const float MenuPadRadius = 96f;
 
     /// <summary>Center of the button that chooses the row: under the right thumb.</summary>
-    public static readonly Vector2 MenuConfirm = new(1174f, 450f);
+    public static readonly Vector2 MenuConfirm = new(1174f, 420f);
 
     /// <summary>Drawn radius of the button that chooses the row.</summary>
     public const float MenuConfirmRadius = 70f;
 
     /// <summary>Center of the button that leaves the screen: above the other one, and smaller.</summary>
-    public static readonly Vector2 MenuBack = new(1174f, 290f);
+    public static readonly Vector2 MenuBack = new(1174f, 262f);
 
     /// <summary>Drawn radius of the button that leaves the screen.</summary>
     public const float MenuBackRadius = 46f;
@@ -75,6 +75,23 @@ public static class TouchLayout
 
     /// <summary>How far down the menu buttons go on screens with something to read above a menu at the bottom.</summary>
     public const float LowMenuShift = 176f;
+
+    /// <summary>Top of the bar of buttons, on screens whose content needs the whole width.</summary>
+    public const float MenuBarTop = 646f;
+
+    /// <summary>
+    /// The bar at the bottom of those screens: the arrows under the left thumb, "back" in the middle
+    /// and the confirm button under the right thumb.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<MenuButton, Rectangle> MenuBar = new Dictionary<MenuButton, Rectangle>
+    {
+        [MenuButton.Left] = new(26, (int)MenuBarTop, 150, 68),
+        [MenuButton.Up] = new(186, (int)MenuBarTop, 150, 68),
+        [MenuButton.Down] = new(346, (int)MenuBarTop, 150, 68),
+        [MenuButton.Right] = new(506, (int)MenuBarTop, 150, 68),
+        [MenuButton.Back] = new(740, (int)MenuBarTop, 150, 68),
+        [MenuButton.Confirm] = new(974, (int)MenuBarTop, 280, 68),
+    };
 
     /// <summary>Drawn radius of the buttons of a match.</summary>
     public const float MatchButtonRadius = 50f;
@@ -146,6 +163,24 @@ public static class TouchLayout
         return MathF.Abs(side.X) > MathF.Abs(side.Y)
             ? side.X < 0f ? MenuButton.Left : MenuButton.Right
             : side.Y < 0f ? MenuButton.Up : MenuButton.Down;
+    }
+
+    /// <summary>The button of the bar that a finger pressed in this frame, or null.</summary>
+    /// <param name="touches">Fingers currently on the screen.</param>
+    public static MenuButton? PressedBarButton(IReadOnlyList<TouchPoint> touches)
+    {
+        foreach (var touch in touches)
+        {
+            foreach (var (button, bounds) in MenuBar)
+            {
+                if (touch.Started && bounds.Contains(touch.Position.ToPoint()))
+                {
+                    return button;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Center of a button of the match.</summary>

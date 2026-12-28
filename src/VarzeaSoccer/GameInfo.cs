@@ -7,7 +7,7 @@ public static class GameInfo
     public const string Title = "VARZEA SOCCER";
 
     /// <summary>Version shown on the main menu.</summary>
-    public const string Version = "v1.0.0";
+    public const string Version = "v1.0.1";
 
     /// <summary>
     /// True in Debug builds (the default of <c>dotnet run</c>). Enables cheat keys such as

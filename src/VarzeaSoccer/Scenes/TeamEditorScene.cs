@@ -150,7 +150,14 @@ public sealed class TeamEditorScene : Scene
         }
 
         var help = selected == _firstKit || selected == _secondKit ? "editor.kit.help" : selected == _nameItem ? "editor.name.help" : field is not null ? "editor.text.help" : "editor.help";
-        renderer.DrawText(renderer.UiFont, (help == "editor.text.help" ? Services.Hint(help) : Text.Get(help)), new Vector2(700f, 636f), renderer.Theme.TextDim, TextAlign.Center, 0.55f);
+        var line = help == "editor.text.help" ? Services.Hint(help) : Text.Get(help);
+        if (field is not null)
+        {
+            // The limit is on the screen before anybody starts to write.
+            line = $"{Text.Format("editor.count", field.Get().Length, field.MaxLength)}  ·  {line}";
+        }
+
+        renderer.DrawText(renderer.UiFont, line, new Vector2(700f, 636f), renderer.Theme.TextDim, TextAlign.Center, 0.55f);
     }
 
     /// <summary>The window to write in.</summary>
@@ -219,7 +226,7 @@ public sealed class TeamEditorScene : Scene
     {
         if (Input.UsingTouch)
         {
-            var question = Services.Platform.AskTextAsync(field.Label(), field.Get());
+            var question = Services.Platform.AskTextAsync($"{field.Label()} ({Text.Format("editor.limit", field.MaxLength)})", field.Get());
             if (!question.IsCompleted)
             {
                 _question = question;

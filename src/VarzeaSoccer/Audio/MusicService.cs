@@ -11,20 +11,20 @@ namespace VarzeaSoccer.Audio;
 /// </summary>
 public sealed class MusicService : IDisposable
 {
-    /// <summary>The music sits below the effects even at 100%, so it never competes with the game.</summary>
-    private const float MusicMix = 0.6f;
-
     /// <summary>Volume change per second during fades.</summary>
     private const float FadeSpeed = 1.2f;
 
+    private readonly float _mix;
     private readonly SoundEffect? _song;
     private readonly SoundEffectInstance? _instance;
     private float _targetVolume;
     private float _currentVolume;
 
     /// <summary>Renders the menu theme. On machines without audio, the service stays silent.</summary>
-    public MusicService()
+    /// <param name="mix">Volume at 100%, from 0 to 1.</param>
+    public MusicService(float mix)
     {
+        _mix = mix;
         try
         {
             _song = new SoundEffect(SongRenderer.RenderPcm16(MenuTheme.Create()), SongRenderer.SampleRate, AudioChannels.Mono);
@@ -42,7 +42,7 @@ public sealed class MusicService : IDisposable
     /// <summary>Applies the music volume chosen in the options (master volume is global).</summary>
     /// <param name="settings">Current settings.</param>
     public void ApplySettings(GameSettings settings) =>
-        _targetVolume = settings.MusicVolume / (float)GameSettings.MaxVolume * MusicMix;
+        _targetVolume = settings.MusicVolume / (float)GameSettings.MaxVolume * _mix;
 
     /// <summary>Advances the fade. Called once per frame.</summary>
     /// <param name="deltaSeconds">Frame duration.</param>

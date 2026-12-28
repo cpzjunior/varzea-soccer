@@ -36,7 +36,7 @@ public sealed class ChampionshipSelectScene : Scene
             }),
             id => Championship.Of(id).Name);
 
-        _menu = new Menu { Top = 100f, Width = 980f, RowHeight = 42f, TextScale = 0.8f, OnBack = GoBack }
+        _menu = new Menu { Top = 100f, Width = 980f, RowHeight = 42f, TextScale = 0.8f, OnBack = GoBack, ConfirmGoesToStart = true }
             .Add(new ButtonItem(() => Text.Get("champ.start"), Start))
             .Add(_championshipItem)
             .Add(new CountryItem(() => Text.Get("quick.myCountry"), code => Text.Get($"country.{code}"), () => save.Team, Accepts, tag => Change(() => save.Team = tag)))

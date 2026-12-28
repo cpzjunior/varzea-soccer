@@ -29,6 +29,12 @@ public interface IGamePlatform
     /// <summary>True if a match must pause when the game loses focus (a phone call, another tab).</summary>
     bool PausesInBackground { get; }
 
+    /// <summary>
+    /// Volume of the music at 100%, from 0 to 1. It sits below the effects, except on a phone: its
+    /// small speaker loses the low notes, and the song is full of them.
+    /// </summary>
+    float MusicMix { get; }
+
     /// <summary>Chooses the initial size and mode of the screen. The renderer adds bars to keep 16:9.</summary>
     /// <param name="graphics">Graphics settings, before the first frame.</param>
     void SetUpScreen(GraphicsDeviceManager graphics);

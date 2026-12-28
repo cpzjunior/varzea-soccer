@@ -119,7 +119,9 @@ public sealed class ChampionshipScene : Scene
     private const float LeftWidth = 400f;
     private const float Right = 470f;
     private const float RightWidth = 770f;
-    private const float Top = 92f;
+
+    /// <summary>From the top of the panels to the first row of the menu.</summary>
+    private const float MenuOffset = 362f;
 
     private readonly IChampionshipHost _host;
     private readonly ChampionshipRun _run;
@@ -131,6 +133,7 @@ public sealed class ChampionshipScene : Scene
     private ChampionshipView _view;
     private bool _isGivingUp;
     private float _nextParty;
+    private float _top = 92f;
 
     /// <summary>Creates the screen of the championship in progress.</summary>
     /// <param name="services">Shared game services.</param>
@@ -144,7 +147,7 @@ public sealed class ChampionshipScene : Scene
         var views = Views();
         _view = _run.Rounds[Math.Min(_run.CurrentRound, _run.Rounds.Count - 1)].Stage == Stage.Group ? ChampionshipView.Table : ChampionshipView.Bracket;
 
-        _menu = new Menu { CenterX = Left + LeftWidth / 2f, Top = 454f, Width = LeftWidth, RowHeight = 40f, TextScale = 0.7f, OnBack = GoToMenu };
+        _menu = new Menu { CenterX = Left + LeftWidth / 2f, Top = _top + MenuOffset, Width = LeftWidth, RowHeight = 40f, TextScale = 0.7f, OnBack = GoToMenu, HasButtonBar = true };
         if (!_run.IsOver())
         {
             var quick = services.Settings.QuickMatch;
@@ -195,6 +198,10 @@ public sealed class ChampionshipScene : Scene
     public override void Update(float deltaSeconds)
     {
         Services.Backdrop.Update(deltaSeconds);
+
+        // Everything goes up a little, and the buttons for fingers fit below without hiding anything.
+        _top = Input.UsingTouch ? 68f : 92f;
+        _menu.Top = _top + MenuOffset;
         (_isGivingUp ? _giveUpMenu : _menu).Update(Input, Services.Audio);
         _effects.Update(deltaSeconds);
         _nextParty -= deltaSeconds;
@@ -210,9 +217,9 @@ public sealed class ChampionshipScene : Scene
     public override void Draw(Renderer renderer)
     {
         Services.Backdrop.Draw(renderer);
-        renderer.DrawText(renderer.UiFont, _championship.Name, new Vector2(640f, 24f), renderer.Theme.Accent, TextAlign.Center, 1.25f);
-        renderer.FillRect(Left - 14f, Top, LeftWidth + 28f, 568f, renderer.Theme.Panel * 0.9f);
-        renderer.FillRect(Right - 14f, Top, RightWidth + 28f, 568f, renderer.Theme.Panel * 0.9f);
+        renderer.DrawText(renderer.UiFont, _championship.Name, new Vector2(640f, _top - 68f), renderer.Theme.Accent, TextAlign.Center, 1.25f);
+        renderer.FillRect(Left - 14f, _top, LeftWidth + 28f, 568f, renderer.Theme.Panel * 0.9f);
+        renderer.FillRect(Right - 14f, _top, RightWidth + 28f, 568f, renderer.Theme.Panel * 0.9f);
 
         if (_run.IsOver())
         {
@@ -242,7 +249,11 @@ public sealed class ChampionshipScene : Scene
         _effects.DrawRockets(renderer);
         _effects.DrawParticles(renderer);
         _menu.Draw(renderer);
-        ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"), 676f);
+        if (!Input.UsingTouch)
+        {
+            // With fingers, the buttons are there.
+            ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"), 676f);
+        }
         if (_isGivingUp)
         {
             ScreenDrawing.Dim(renderer, 0.7f);
@@ -314,23 +325,23 @@ public sealed class ChampionshipScene : Scene
         var fixture = _run.MyFixture()!;
         var groupRounds = _run.Rounds.Count(other => other.Stage == Stage.Group);
         var title = round.Stage == Stage.Group ? Text.Format("champ.round", _run.CurrentRound + 1, groupRounds) : Text.Get($"champ.stage.{round.Stage}");
-        renderer.DrawText(renderer.UiFont, title, new Vector2(center, Top + 14f), theme.Accent, TextAlign.Center, 0.9f);
+        renderer.DrawText(renderer.UiFont, title, new Vector2(center, _top + 14f), theme.Accent, TextAlign.Center, 0.9f);
 
         var home = TeamCatalog.Find(fixture.Home)!;
         var away = TeamCatalog.Find(fixture.Away)!;
         var (homeKit, awayKit) = Kit.Choose(home, away);
-        TeamCard.DrawShirt(renderer, new Vector2(center - 100f, Top + 92f), homeKit);
-        TeamCard.DrawShirt(renderer, new Vector2(center + 100f, Top + 92f), awayKit);
+        TeamCard.DrawShirt(renderer, new Vector2(center - 100f, _top + 92f), homeKit);
+        TeamCard.DrawShirt(renderer, new Vector2(center + 100f, _top + 92f), awayKit);
         var strengths = Services.Settings.TeamStrength ? $"{home.Strength} x {away.Strength}" : "x";
-        renderer.DrawTextCentered(renderer.UiFont, strengths, new Vector2(center, Top + 96f), theme.TextDim, 0.8f);
-        DrawCenteredName(renderer, home, center, Top + 146f);
-        renderer.DrawText(renderer.UiFont, "x", new Vector2(center, Top + 172f), theme.TextDim, TextAlign.Center, 0.6f);
-        DrawCenteredName(renderer, away, center, Top + 192f);
+        renderer.DrawTextCentered(renderer.UiFont, strengths, new Vector2(center, _top + 96f), theme.TextDim, 0.8f);
+        DrawCenteredName(renderer, home, center, _top + 146f);
+        renderer.DrawText(renderer.UiFont, "x", new Vector2(center, _top + 172f), theme.TextDim, TextAlign.Center, 0.6f);
+        DrawCenteredName(renderer, away, center, _top + 192f);
         var place = $"{Text.Get(fixture.Home == _run.MyTeam ? "champ.atHome" : "champ.away")}  ·  {Text.Get($"pitch.{HomeGrounds.Of(home.Tag)}")}";
-        renderer.DrawText(renderer.UiFont, place, new Vector2(center, Top + 226f), theme.TextDim, TextAlign.Center, MathF.Min(0.6f, LeftWidth / renderer.MeasureWidth(renderer.UiFont, place)));
+        renderer.DrawText(renderer.UiFont, place, new Vector2(center, _top + 226f), theme.TextDim, TextAlign.Center, MathF.Min(0.6f, LeftWidth / renderer.MeasureWidth(renderer.UiFont, place)));
 
         var rival = fixture.Home == _run.MyTeam ? away : home;
-        renderer.DrawWrapped(renderer.UiFont, Text.Get($"team.{rival.Tag}.about"), center, Top + 258f, LeftWidth, theme.Text, 0.52f);
+        renderer.DrawWrapped(renderer.UiFont, Text.Get($"team.{rival.Tag}.about"), center, _top + 258f, LeftWidth, theme.Text, 0.52f);
     }
 
     /// <summary>Full name, shrunk if needed; the player's team in the accent color.</summary>
@@ -347,18 +358,18 @@ public sealed class ChampionshipScene : Scene
         var center = Left + LeftWidth / 2f;
         var champion = TeamCatalog.Find(_run.Champion())!;
         var mine = TeamCatalog.Find(_run.MyTeam)!;
-        renderer.DrawText(renderer.UiFont, Text.Get(IsMine ? "champ.youWon" : "champ.champion"), new Vector2(center, Top + 16f), theme.Accent, TextAlign.Center, IsMine ? 1.3f : 0.9f);
-        TeamCard.DrawShirt(renderer, new Vector2(center, Top + 104f), champion.FirstKit);
-        DrawCenteredName(renderer, champion, center, Top + 160f);
+        renderer.DrawText(renderer.UiFont, Text.Get(IsMine ? "champ.youWon" : "champ.champion"), new Vector2(center, _top + 16f), theme.Accent, TextAlign.Center, IsMine ? 1.3f : 0.9f);
+        TeamCard.DrawShirt(renderer, new Vector2(center, _top + 104f), champion.FirstKit);
+        DrawCenteredName(renderer, champion, center, _top + 160f);
         if (!IsMine)
         {
             var place = _run.Groups.Count == 1
                 ? Text.Format("champ.place", _run.TableOf(0).Select(row => row.Tag).ToList().IndexOf(_run.MyTeam) + 1)
                 : Text.Format("champ.fellAt", Text.Get($"champ.stage.{_run.MyLastStage()}"));
-            renderer.DrawText(renderer.UiFont, $"{mine.Initials}  ·  {place}", new Vector2(center, Top + 198f), theme.TextDim, TextAlign.Center, 0.62f);
+            renderer.DrawText(renderer.UiFont, $"{mine.Initials}  ·  {place}", new Vector2(center, _top + 198f), theme.TextDim, TextAlign.Center, 0.62f);
         }
 
-        renderer.DrawWrapped(renderer.UiFont, Text.Format($"champ.{(IsMine ? "won" : "lost")}.{_line}", mine.Name, champion.Name), center, Top + 244f, LeftWidth, theme.Text, 0.62f);
+        renderer.DrawWrapped(renderer.UiFont, Text.Format($"champ.{(IsMine ? "won" : "lost")}.{_line}", mine.Name, champion.Name), center, _top + 244f, LeftWidth, theme.Text, 0.62f);
     }
 
     /// <summary>One group with every team and every column.</summary>
@@ -367,7 +378,7 @@ public sealed class ChampionshipScene : Scene
         const float row = 25.5f;
         const float scale = 0.58f;
         var columns = new (string Key, float X)[] { ("points", 520f), ("played", 562f), ("won", 604f), ("drawn", 646f), ("lost", 688f), ("goals", 754f) };
-        var y = Top + 12f;
+        var y = _top + 12f;
         foreach (var (key, x) in columns)
         {
             renderer.DrawText(renderer.UiFont, Text.Get($"champ.table.{key}"), new Vector2(Right + x, y), renderer.Theme.TextDim, TextAlign.Right, scale);
@@ -399,7 +410,7 @@ public sealed class ChampionshipScene : Scene
         for (var group = 0; group < _run.Groups.Count; group++)
         {
             var x = Right + group % 2 * 392f;
-            var y = Top + 10f + group / 2 * 138f;
+            var y = _top + 10f + group / 2 * 138f;
             renderer.DrawText(renderer.UiFont, Text.Format("champ.group", (char)('A' + group)), new Vector2(x, y), renderer.Theme.Accent, TextAlign.Left, scale);
             renderer.DrawText(renderer.UiFont, Text.Get("champ.table.points"), new Vector2(x + 310f, y), renderer.Theme.TextDim, TextAlign.Right, scale);
             renderer.DrawText(renderer.UiFont, Text.Get("champ.table.goals"), new Vector2(x + 366f, y), renderer.Theme.TextDim, TextAlign.Right, scale);
@@ -429,17 +440,17 @@ public sealed class ChampionshipScene : Scene
             var count = rounds[0].Fixtures.Count >> column;
             var x = Right + column * width;
             var stage = Stage.Final - (columns - 1 - column);
-            renderer.DrawText(renderer.UiFont, Text.Get($"champ.short.{stage}"), new Vector2(x + width / 2f, Top + 10f), renderer.Theme.Accent, TextAlign.Center, 0.56f);
+            renderer.DrawText(renderer.UiFont, Text.Get($"champ.short.{stage}"), new Vector2(x + width / 2f, _top + 10f), renderer.Theme.Accent, TextAlign.Center, 0.56f);
             for (var i = 0; i < count; i++)
             {
                 var slot = 520f / count;
-                var y = Top + 40f + slot * (i + 0.5f);
+                var y = _top + 40f + slot * (i + 0.5f);
                 var fixture = column < rounds.Length ? rounds[column].Fixtures[i] : null;
                 DrawBracketMatch(renderer, fixture, x + 6f, y, width - 12f, scale);
             }
         }
 
-        renderer.DrawText(renderer.UiFont, Text.Get("champ.legend"), new Vector2(Right + RightWidth - 6f, Top + 540f), renderer.Theme.TextDim, TextAlign.Right, 0.5f);
+        renderer.DrawText(renderer.UiFont, Text.Get("champ.legend"), new Vector2(Right + RightWidth - 6f, _top + 540f), renderer.Theme.TextDim, TextAlign.Right, 0.5f);
     }
 
     /// <summary>Two tags and a score, or an empty box.</summary>
@@ -471,12 +482,12 @@ public sealed class ChampionshipScene : Scene
     {
         var last = _run.Rounds.Take(_run.CurrentRound).Last(round => round.Stage == Stage.Group);
         var number = _run.Rounds.IndexOf(last) + 1;
-        renderer.DrawText(renderer.UiFont, Text.Format("champ.round", number, _run.Rounds.Count(round => round.Stage == Stage.Group)), new Vector2(Right + RightWidth / 2f, Top + 10f), renderer.Theme.Accent, TextAlign.Center, 0.7f);
+        renderer.DrawText(renderer.UiFont, Text.Format("champ.round", number, _run.Rounds.Count(round => round.Stage == Stage.Group)), new Vector2(Right + RightWidth / 2f, _top + 10f), renderer.Theme.Accent, TextAlign.Center, 0.7f);
         var step = MathF.Min(46f, 510f / last.Fixtures.Count);
         for (var i = 0; i < last.Fixtures.Count; i++)
         {
             var fixture = last.Fixtures[i];
-            var y = Top + 46f + i * step;
+            var y = _top + 46f + i * step;
             var middle = Right + RightWidth / 2f;
             if (fixture.Has(_run.MyTeam))
             {

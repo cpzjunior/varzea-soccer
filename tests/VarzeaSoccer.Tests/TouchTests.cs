@@ -99,5 +99,18 @@ public class TouchTests
         Assert.True(TouchLayout.IsOnStickArea(TouchLayout.StickHome));
     }
 
+    [Fact]
+    public void The_bar_has_every_menu_button_on_the_screen_and_none_covers_another()
+    {
+        Assert.Equal(Enum.GetValues<MenuButton>().Length, TouchLayout.MenuBar.Count);
+        foreach (var (button, bounds) in TouchLayout.MenuBar)
+        {
+            Assert.True(new Rectangle(0, 0, GameInfo.VirtualWidth, GameInfo.VirtualHeight).Contains(bounds));
+            Assert.Equal(button, TouchLayout.PressedBarButton(new[] { new TouchPoint(1, true, bounds.Center.ToVector2()) }));
+            Assert.Null(TouchLayout.PressedBarButton(new[] { new TouchPoint(1, false, bounds.Center.ToVector2()) }));
+            Assert.All(TouchLayout.MenuBar.Where(other => other.Key != button), other => Assert.False(bounds.Intersects(other.Value)));
+        }
+    }
+
     private void Touch(params TouchPoint[] fingers) => _controls.Update(fingers);
 }

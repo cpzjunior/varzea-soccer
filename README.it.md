@@ -37,7 +37,8 @@ responsabile di niente.
 - **23 campionati:** coppe, campionati, gironi con eliminazione diretta, golden gol e rigori.
   Ognuno ha il suo trofeo, da un frullatore a un secchio.
 - **Editor delle squadre:** cambia nome, divise, forza, descrizione, frasi del cronista e sfottò di
-  qualsiasi squadra.
+  qualsiasi squadra. Limiti, in caratteri: nome 32, sigla 3, descrizione 130, frase del cronista 75,
+  sfottò 28.
 - **Opzioni:** 5 lingue (English, Português, Español, Italiano, Deutsch), volumi, schermo
   intero, 4 temi di colore e interruttori per gli effetti di movimento e per gli sfottò.
 - **Nessun file audio:** effetti e musica del menu sono sintetizzati nel codice.

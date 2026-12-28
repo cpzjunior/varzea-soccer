@@ -23,7 +23,7 @@ public sealed class Menu
     public float CenterX { get; init; } = 640f;
 
     /// <summary>Y of the first row.</summary>
-    public float Top { get; init; } = 320f;
+    public float Top { get; set; } = 320f;
 
     /// <summary>Width of every row.</summary>
     public float Width { get; init; } = 560f;
@@ -33,6 +33,18 @@ public sealed class Menu
 
     /// <summary>Text size multiplier.</summary>
     public float TextScale { get; init; } = 1f;
+
+    /// <summary>
+    /// True to put the buttons for fingers in a bar at the bottom, where the hint is. For screens
+    /// with something to read on both sides of the menu.
+    /// </summary>
+    public bool HasButtonBar { get; init; }
+
+    /// <summary>
+    /// True if confirming a value goes to the first row, the one that starts the game, instead of
+    /// changing the value: whoever presses OK on a team is choosing it, not asking for the next one.
+    /// </summary>
+    public bool ConfirmGoesToStart { get; init; }
 
     /// <summary>Called on Esc / B. Null means "back" does nothing on this menu.</summary>
     public Action? OnBack { get; init; }
@@ -68,9 +80,10 @@ public sealed class Menu
             return;
         }
 
-        // A menu in a side column has something to read next to it: there, the rows are the buttons.
-        _showsButtons = input.UsingTouch && CenterX == GameInfo.VirtualWidth / 2f;
-        var button = _showsButtons ? TouchLayout.PressedMenuButton(input.Touches, ButtonShift) : null;
+        _showsButtons = input.UsingTouch;
+        var button = !_showsButtons ? null
+            : HasButtonBar ? TouchLayout.PressedBarButton(input.Touches)
+            : TouchLayout.PressedMenuButton(input.Touches, ButtonShift);
 
         if (HasOneChoice && button != MenuButton.Confirm)
         {
@@ -169,7 +182,41 @@ public sealed class Menu
 
         if (_showsButtons)
         {
-            DrawButtons(renderer);
+            if (HasButtonBar)
+            {
+                DrawButtonBar(renderer);
+            }
+            else
+            {
+                DrawButtons(renderer);
+            }
+        }
+    }
+
+    /// <summary>The same buttons in a row, for the screens without room on the sides.</summary>
+    private void DrawButtonBar(Renderer renderer)
+    {
+        var theme = renderer.Theme;
+        foreach (var (button, bounds) in TouchLayout.MenuBar)
+        {
+            var center = bounds.Center.ToVector2();
+            renderer.FillRect(bounds, button == MenuButton.Confirm ? theme.Accent : theme.Panel);
+            var sides = Selected.IsAdjustable ? theme.Text : theme.TextDim * 0.35f;
+            switch (button)
+            {
+                case MenuButton.Confirm:
+                    renderer.DrawTextCentered(renderer.UiFont, "OK", center, theme.Background, 1.1f);
+                    break;
+                case MenuButton.Back:
+                    renderer.DrawTextCentered(renderer.UiFont, "X", center, theme.Text);
+                    break;
+                case MenuButton.Up or MenuButton.Down:
+                    DrawArrow(renderer, center, new Vector2(0f, button == MenuButton.Up ? -1f : 1f), theme.Text, -13f);
+                    break;
+                default:
+                    DrawArrow(renderer, center, new Vector2(button == MenuButton.Left ? -1f : 1f, 0f), sides, -13f);
+                    break;
+            }
         }
     }
 
@@ -213,13 +260,13 @@ public sealed class Menu
     /// <param name="pad">Center of the pad.</param>
     /// <param name="direction">Where the arrow points (one axis is 0, the other is 1 or -1).</param>
     /// <param name="color">Color.</param>
-    private static void DrawArrow(Renderer renderer, Vector2 pad, Vector2 direction, Color color)
+    /// <param name="start">Distance from the center to the base of the arrow.</param>
+    private static void DrawArrow(Renderer renderer, Vector2 pad, Vector2 direction, Color color, float start = 44f)
     {
         const int Length = 26;
-        const float Start = 44f;
         for (var i = 0; i < Length; i++)
         {
-            var center = pad + direction * (Start + i);
+            var center = pad + direction * (start + i);
             var half = Length - i;
             if (direction.X == 0f)
             {
@@ -246,6 +293,12 @@ public sealed class Menu
         {
             // Enter on a text field moves on to the next row.
             MoveSelection(1, audio);
+            return;
+        }
+
+        if (ConfirmGoesToStart && Selected.IsAdjustable)
+        {
+            Select(0);
             return;
         }
 
@@ -324,7 +377,7 @@ public sealed class Menu
     {
         var left = CenterX - Width / 2f;
         var right = left + Width;
-        if (_showsButtons)
+        if (_showsButtons && !HasButtonBar)
         {
             left = MathF.Max(left, TouchLayout.MenuLeft);
             right = MathF.Min(right, TouchLayout.MenuRight);

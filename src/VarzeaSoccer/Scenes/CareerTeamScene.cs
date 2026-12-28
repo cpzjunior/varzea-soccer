@@ -22,7 +22,7 @@ public sealed class CareerTeamScene : Scene
     public CareerTeamScene(GameServices services)
         : base(services)
     {
-        _menu = new Menu { Top = 144f, Width = 980f, RowHeight = 48f, TextScale = 0.85f, OnBack = GoBack }
+        _menu = new Menu { Top = 144f, Width = 980f, RowHeight = 48f, TextScale = 0.85f, OnBack = GoBack, ConfirmGoesToStart = true }
             .Add(new ButtonItem(() => Text.Get("career.begin"), Begin));
         if (CareerPath.Countries.Count > 1)
         {

@@ -36,7 +36,8 @@ Na gíria, "virou várzea" é quando ninguém mais manda em nada. O jogo honra o
 - **23 campeonatos:** copas, ligas, grupos com mata-mata, gol de ouro e pênaltis. Cada um
   tem o seu troféu, de um liquidificador a um balde.
 - **Editor de times:** mude nome, uniformes, força, descrição, falas do narrador e provocações de
-  qualquer time.
+  qualquer time. Limites, em caracteres: nome 32, sigla 3, descrição 130, fala do narrador 75,
+  provocação 28.
 - **Opções:** 5 idiomas (English, Português, Español, Italiano, Deutsch), volumes, tela cheia,
   4 temas de cores e chaves para os efeitos de movimento e para as provocações.
 - **Sem arquivos de som:** efeitos e música do menu são sintetizados em código.

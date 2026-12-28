@@ -45,7 +45,7 @@ public sealed class CareerScene : Scene
             services.SaveCareer();
         }
 
-        _menu = new Menu { CenterX = Left + LeftWidth / 2f, Top = Top + 12f, Width = LeftWidth, RowHeight = 44f, TextScale = 0.74f, OnBack = GoToMenu };
+        _menu = new Menu { CenterX = Left + LeftWidth / 2f, Top = Top + 12f, Width = LeftWidth, RowHeight = 44f, TextScale = 0.74f, OnBack = GoToMenu, HasButtonBar = true };
         foreach (var stage in _stages)
         {
             _menu.Add(new ButtonItem(() => Championship.Of(stage.Id).Name, () => Play(stage), () => StatusOf(stage), () => CanPlay(stage)));
@@ -84,7 +84,11 @@ public sealed class CareerScene : Scene
         renderer.FillRect(Right - 14f, Top, RightWidth + 28f, 464f, renderer.Theme.Panel * 0.9f);
         _menu.Draw(renderer);
         DrawDetails(renderer, _stages[Math.Min(_menu.SelectedIndex, _stages.Count - 1)]);
-        ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));
+        if (!Input.UsingTouch)
+        {
+            // With fingers, the buttons are there.
+            ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));
+        }
 
         if (_isResetting)
         {

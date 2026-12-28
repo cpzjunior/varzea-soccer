@@ -38,6 +38,7 @@ Every country has its own: *Sunday league* mud in England, the *potrero* in Arge
 - **23 championships:** cups, leagues, groups with knockout, golden goal and penalties. Each
   one has its own trophy, from a blender to a bucket.
 - **Team editor:** change the name, kits, strength, description, narrator lines and taunts of any team.
+  Longest texts, in characters: name 32, initials 3, description 130, narrator line 75, taunt 28.
 - **Options:** 5 languages (English, Português, Español, Italiano, Deutsch), volumes,
   fullscreen, 4 color themes, and switches for motion effects and for the taunts.
 - **No sound files:** effects and menu music are synthesized in code.

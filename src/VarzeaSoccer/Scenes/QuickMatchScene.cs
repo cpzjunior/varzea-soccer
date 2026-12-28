@@ -44,7 +44,7 @@ public sealed class QuickMatchScene : Scene
         _pitchItem = Choice("quick.pitch", Enum.GetValues<PitchId>(), () => quick.Ground, v => quick.Ground = v, v => Text.Get($"pitch.{v}"));
         _chaosItem = Choice("quick.chaos", Enum.GetValues<ChaosLevel>(), () => quick.Chaos, v => quick.Chaos = v, v => Text.Get($"chaos.{v}"));
 
-        _menu = new Menu { Top = 84f, Width = 980f, RowHeight = 33.5f, TextScale = 0.74f, OnBack = GoBack }
+        _menu = new Menu { Top = 84f, Width = 980f, RowHeight = 33.5f, TextScale = 0.74f, OnBack = GoBack, ConfirmGoesToStart = true }
             .Add(new ButtonItem(() => Text.Get("quick.start"), Start))
             .Add(mineCountryItem)
             .Add(_mineItem)

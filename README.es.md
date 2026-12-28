@@ -36,7 +36,8 @@ de amigos, domingo, asado y nadie responsable de nada.
 - **23 campeonatos:** copas, ligas, grupos con eliminatorias, gol de oro y penales. Cada uno
   tiene su trofeo, de una licuadora a un balde.
 - **Editor de equipos:** cambia el nombre, las camisetas, la fuerza, la descripción, las frases del
-  relator y las cargadas de cualquier equipo.
+  relator y las cargadas de cualquier equipo. Límites, en caracteres: nombre 32, sigla 3,
+  descripción 130, frase del relator 75, cargada 28.
 - **Opciones:** 5 idiomas (English, Português, Español, Italiano, Deutsch), volúmenes, pantalla
   completa, 4 temas de color e interruptores para los efectos de movimiento y las cargadas.
 - **Sin archivos de sonido:** los efectos y la música del menú se sintetizan en código.

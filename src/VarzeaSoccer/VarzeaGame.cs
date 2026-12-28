@@ -131,7 +131,7 @@ public sealed class VarzeaGame : Game
 
         _audio = new AudioService();
         _audio.ApplySettings(settings);
-        _music = new MusicService();
+        _music = new MusicService(_platform.MusicMix);
         _music.ApplySettings(settings);
 
         _renderer = new Renderer(GraphicsDevice, Content, GameInfo.VirtualWidth, GameInfo.VirtualHeight, ThemeCatalog.Get(settings.Theme));

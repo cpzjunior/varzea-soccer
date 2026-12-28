@@ -34,6 +34,9 @@ internal sealed class WebPlatform : IGamePlatform
     public bool PausesInBackground => true;
 
     /// <inheritdoc />
+    public float MusicMix => 0.6f;
+
+    /// <inheritdoc />
     public void SetUpScreen(GraphicsDeviceManager graphics)
     {
         graphics.PreferredBackBufferWidth = GameInfo.VirtualWidth;

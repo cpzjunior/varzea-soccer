@@ -25,6 +25,9 @@ public sealed class DesktopPlatform : IGamePlatform
     public bool PausesInBackground => false;
 
     /// <inheritdoc />
+    public float MusicMix => 0.6f;
+
+    /// <inheritdoc />
     public void SetUpScreen(GraphicsDeviceManager graphics)
     {
         graphics.PreferredBackBufferWidth = GameInfo.VirtualWidth;
