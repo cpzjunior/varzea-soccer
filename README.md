@@ -30,12 +30,14 @@ Every country has its own: *Sunday league* mud in England, the *potrero* in Arge
   mother's flip-flop, bees, a watermelon used as a ball, an ambulance without brakes and more.
 - **Six grounds:** dirt, a pasture with three cows, a cage between two houses, a flooded field,
   a concrete court and an abandoned stadium. In championships, each team has its own.
-- **203 teams from 24 countries:** each one with its own joke, narrator lines and fan taunts.
+- **203 teams from 24 countries:** each one with its own joke, narrator lines, fan taunts and a
+  **strength** from 0 to 100, which can be turned off.
 - **Career with a story:** nine countries (Brazil, Argentina, Italy, England, Spain, Portugal,
   France, Germany and the Netherlands), six stages each, from the local barbecue to the world
   title. Earn **reputation** to open the next stage; even defeats count.
-- **23 championships:** cups, leagues, groups with knockout, golden goal and penalties.
-- **Team editor:** change the name, kits, description, narrator lines and taunts of any team.
+- **23 championships:** cups, leagues, groups with knockout, golden goal and penalties. Each
+  one has its own trophy, from a blender to a bucket.
+- **Team editor:** change the name, kits, strength, description, narrator lines and taunts of any team.
 - **Options:** 5 languages (English, Português, Español, Italiano, Deutsch), volumes,
   fullscreen, 4 color themes, and switches for motion effects and for the taunts.
 - **No sound files:** effects and menu music are synthesized in code.

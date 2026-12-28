@@ -166,23 +166,28 @@ public sealed class CareerScene : Scene
         : _career.IsOpen(stage) ? "career.status.open"
         : "career.status.locked");
 
+    /// <summary>Goes to a stage.</summary>
+    private void Play(CareerStage stage) => Services.Scenes.Switch(OpenStage(Services, stage));
+
     /// <summary>Continues the championship of a stage, or draws it, with its chapter the first time.</summary>
-    private void Play(CareerStage stage)
+    private static IScene OpenStage(GameServices services, CareerStage stage)
     {
-        if (_career.Run is null)
+        var career = services.Career.Progress;
+        if (career.Run is null)
         {
-            _career.Enter(stage, new Random(GameServices.NewSeed()));
+            career.Enter(stage, new Random(GameServices.NewSeed()));
         }
 
-        IScene next = new ChampionshipScene(Services, new CareerChampionship(Services, stage));
-        if (!_career.SeenChapters.Contains(stage.Id))
+        IScene next = new ChampionshipScene(services, new CareerChampionship(services, stage));
+        if (!career.SeenChapters.Contains(stage.Id))
         {
-            _career.SeenChapters.Add(stage.Id);
-            next = new ChapterScene(Services, $"{_team.Country}.{stage.Id}", _stages.TakeWhile(other => other != stage).Count() + 1, _team.Name, next);
+            career.SeenChapters.Add(stage.Id);
+            var team = TeamCatalog.Find(career.Team)!;
+            next = new ChapterScene(services, $"{team.Country}.{stage.Id}", career.Stages().TakeWhile(other => other != stage).Count() + 1, team.Name, next);
         }
 
-        Services.SaveCareer();
-        Services.Scenes.Switch(next);
+        services.SaveCareer();
+        return next;
     }
 
     /// <summary>Asks before erasing everything.</summary>
@@ -215,9 +220,9 @@ public sealed class CareerScene : Scene
         public QuickMatchSettings Match => services.Career.Match;
 
         // The teammates improve too, but never play worse than a Sunday regular.
-        public CpuProfile Mates => CpuProfile.At(MathF.Max(1f, stage.RivalLevel));
+        public float MateLevel => MathF.Max(CpuProfile.MateLevel, stage.RivalLevel);
 
-        public CpuProfile Rivals => CpuProfile.At(stage.RivalLevel);
+        public float RivalLevel => stage.RivalLevel;
 
         public Difficulty Difficulty => (Difficulty)(int)MathF.Round(stage.RivalLevel);
 
@@ -253,6 +258,33 @@ public sealed class CareerScene : Scene
             }
 
             return news.Count == 0 ? new[] { sum } : new[] { sum, string.Join("  ·  ", news) };
+        }
+
+        public Celebration Celebrate()
+        {
+            var team = TeamCatalog.Find(Career.Team)!;
+            var after = Career.Stages().SkipWhile(other => other != stage).Skip(1).FirstOrDefault();
+
+            // The world title has its own page in the story, and it comes right after this one.
+            if (after is null)
+            {
+                return Celebration.Simple;
+            }
+
+            // The story moves on once: the second title of the same cup is only a title.
+            var isFirst = Career.Titles.Count(title => title == stage.Id) == 1;
+            var story = isFirst ? Text.Format($"epilogue.{team.Country}.{stage.Id}", team.Name) : null;
+            var name = Championship.Of(after.Id).Name;
+            if (!Career.IsOpen(after))
+            {
+                return new Celebration(story, $"{name}: {Text.Format("career.needsReputation", after.RequiredReputation)}", null, null);
+            }
+
+            return new Celebration(story, null, Text.Format("trophy.next", name), () =>
+            {
+                Career.Run = null;
+                return OpenStage(services, after);
+            });
         }
 
         public IScene Close()

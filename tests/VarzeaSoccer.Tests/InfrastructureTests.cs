@@ -83,7 +83,6 @@ public class LocalizationTests
         foreach (var outcome in new[] { "won", "lost", "draw" })
         {
             keys.Add($"result.{outcome}");
-            keys.AddRange(Enumerable.Range(0, ResultScene.HeadlinesPerOutcome).Select(i => $"headline.{outcome}.{i}"));
         }
 
         keys.AddRange(Enum.GetValues<FallCause>().SelectMany(c => Enumerable.Range(0, MatchScene.ShoutsOf(c)).Select(i => $"fall.{c}.{i}")));
@@ -101,6 +100,9 @@ public class LocalizationTests
         keys.AddRange(new[] { "won", "lost" }.SelectMany(end => Enumerable.Range(0, ChampionshipScene.EndingLines).Select(i => $"champ.{end}.{i}")));
         keys.AddRange(Enum.GetValues<KitColor>().Select(color => $"kit.{color}"));
         keys.AddRange(Enum.GetValues<CareerRank>().Select(rank => $"rank.{rank}"));
+        keys.AddRange(Enum.GetValues<ChampionshipId>().Select(id => $"trophy.{id}"));
+        keys.AddRange(CareerPath.Countries.SelectMany(country => CareerPath.Of(country).SkipLast(1).Select(stage => $"epilogue.{country}.{stage.Id}")));
+        keys.AddRange(Enum.GetValues<HeadlineKind>().SelectMany(kind => Enumerable.Range(0, Headlines.LinesOf(kind)).Select(i => $"headline.{kind}.{i}")));
         keys.AddRange(Enum.GetValues<PitchId>().SelectMany(id => new[] { $"pitch.{id}", $"pitch.{id}.about" }));
         keys.AddRange(["chapter.Varzea.title", "chapter.Varzea.text"]);
         keys.AddRange(CareerPath.Countries.SelectMany(country => CareerPath.Of(country).Select(stage => $"{stage.Id}").Append("End").SelectMany(id => new[] { $"chapter.{country}.{id}.title", $"chapter.{country}.{id}.text" })));

@@ -28,13 +28,15 @@ responsabile di niente.
   senza freni e altro.
 - **Sei campi:** terra battuta, un pascolo con tre mucche, un recinto tra due case, un campo
   allagato, uno di cemento e uno stadio abbandonato. Nei campionati, ogni squadra ha il suo.
-- **203 squadre di 24 paesi:** ognuna con la sua battuta, le frasi del cronista e gli sfottò.
+- **203 squadre di 24 paesi:** ognuna con la sua battuta, le frasi del cronista, gli sfottò
+  e una **forza** da 0 a 100, che si può disattivare.
 - **Carriera con una storia:** nove paesi (Brasile, Argentina, Italia, Inghilterra, Spagna,
   Portogallo, Francia, Germania e Olanda), con sei tappe ciascuno, dalla grigliata del
   quartiere al mondiale. Guadagna **reputazione** per aprire la tappa successiva; contano anche
   le sconfitte.
 - **23 campionati:** coppe, campionati, gironi con eliminazione diretta, golden gol e rigori.
-- **Editor delle squadre:** cambia nome, divise, descrizione, frasi del cronista e sfottò di
+  Ognuno ha il suo trofeo, da un frullatore a un secchio.
+- **Editor delle squadre:** cambia nome, divise, forza, descrizione, frasi del cronista e sfottò di
   qualsiasi squadra.
 - **Opzioni:** 5 lingue (English, Português, Español, Italiano, Deutsch), volumi, schermo
   intero, 4 temi di colore e interruttori per gli effetti di movimento e per gli sfottò.

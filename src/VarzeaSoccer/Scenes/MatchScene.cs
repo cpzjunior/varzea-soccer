@@ -19,16 +19,16 @@ namespace VarzeaSoccer.Scenes;
 /// <param name="Mine">The player's team, always on the left.</param>
 /// <param name="Rival">The other team.</param>
 /// <param name="AtHome">True if the player's team is the home team.</param>
-/// <param name="Mates">How the player's teammates play.</param>
-/// <param name="RivalProfile">How the rival plays.</param>
+/// <param name="MateLevel">Level of the player's teammates, before counting the strength of the team.</param>
+/// <param name="RivalLevel">Level of the rival, before counting its strength.</param>
 /// <param name="OnFinished">Builds the scene to show after the match.</param>
 public sealed record MatchSetup(
     MatchRules Rules,
     Team Mine,
     Team Rival,
     bool AtHome,
-    CpuProfile Mates,
-    CpuProfile RivalProfile,
+    float MateLevel,
+    float RivalLevel,
     Func<MatchFinished, IScene> OnFinished);
 
 /// <summary>
@@ -80,8 +80,9 @@ public sealed class MatchScene : Scene
         _setup = setup;
         _narrator = new Narrator(LineDeck.Shared, setup.Mine.Tag, setup.Rival.Tag) { LinesOfTeam = services.TeamEdits.LinesOf };
         var seed = GameServices.NewSeed();
-        _human = new HumanSquad(ReadControls, new CpuSquad(setup.Mates, seed + 1));
-        _match = new Match(setup.Rules, _human, new CpuSquad(setup.RivalProfile, seed + 2), _events, seed);
+        _human = new HumanSquad(ReadControls, new CpuSquad(CpuProfile.At(setup.MateLevel + TeamStrength.Skill(setup.Mine.Strength)), seed + 1));
+        var rules = setup.Rules with { LeftStrength = setup.Mine.Strength, RightStrength = setup.Rival.Strength };
+        _match = new Match(rules, _human, new CpuSquad(CpuProfile.At(setup.RivalLevel + TeamStrength.Skill(setup.Rival.Strength)), seed + 2), _events, seed);
         _view = new PitchView(setup.Rules.Pitch);
 
         if (setup.AtHome)

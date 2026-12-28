@@ -22,8 +22,11 @@ The game has a quick match, 23 championships, nine country careers with six stag
 * Default match: 5 per side, two halves of 60 s; the menu offers 60, 90, 120 and 180 s.
 * Chaos: `Core/Chaos/ChaosDirector.cs` schedules gags from the numbers in `ChaosPlan.Of` (levels Serious, Calm, Raiz, EndTimes).
 * Teams: 203 teams in 24 countries in `Core/Teams/TeamCatalog.cs`; Brazil, Argentina, Italy, England, Spain, Portugal, France, Germany and the Netherlands have 20 each. `Tag` is the internal key; `Initials` is what the screen shows.
+* Strength: each team has a `Strength` from 0 to 100 on one world scale; `Core/Teams/TeamStrength.cs` turns it into up to 6% of running and shooting speed and up to 0.4 of a level of `CpuProfile`. `ScoreSimulator` uses it for the matches of the others. The option `TeamStrength` off makes everybody 60.
+* Headlines: `Scenes/Headlines.cs` chooses the kind of story (`HeadlineKind`) and `headline.{Kind}.{i}` has the lines.
 * Championships are data in `Core/Championships/Championship.cs`: 23 open ones and 9 opening tournaments that exist only in the career. National names are in the language of the country; continental and world names are in Portuguese.
 * Career: `Core/Career/CareerStage.cs` holds six stages per country with reputation needs 0, 50, 150, 400, 800 and 1100; the last one also needs an invitation, earned by winning the fifth.
+* Ceremony: winning a championship opens `Scenes/TrophyScene.cs`; trophies are lists of shapes in `Rendering/TrophyArt.cs`, one per `ChampionshipId`. In the career, `epilogue.{COUNTRY}.{ChampionshipId}` links each chapter to the next one; the world title has the `End` chapter instead.
 * Game texts live in `src/VarzeaSoccer/Content/Lang/{en,pt-BR,es,it,de}.json`; every language must have the same keys, every key built from game data must exist, and only Latin-1 characters are allowed (enforced by tests).
 * Text limits: team description 130 characters, narrator line about a team 75, fan taunt 28.
 * To add a team: one entry in `TeamCatalog.cs` plus `team.TAG.about`, `say.team.TAG.0-2` and `taunt.TAG.0-2` in every language.

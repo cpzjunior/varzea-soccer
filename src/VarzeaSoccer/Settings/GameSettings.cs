@@ -53,6 +53,9 @@ public sealed class GameSettings
     /// <summary>What the fans write about the other team.</summary>
     public bool Taunts { get; set; } = true;
 
+    /// <summary>True if some teams are better than others; false makes everybody average.</summary>
+    public bool TeamStrength { get; set; } = true;
+
     /// <summary>Last choices made on the quick match screen.</summary>
     public QuickMatchSettings QuickMatch { get; set; } = new();
 

@@ -69,7 +69,7 @@ public sealed class ChampionshipSelectScene : Scene
         }
         else
         {
-            TeamCard.Draw(renderer, Text, TeamCatalog.Find(save.Team)!);
+            TeamCard.Draw(renderer, Text, TeamCatalog.Find(save.Team)!, Services.Settings.TeamStrength);
         }
 
         ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));

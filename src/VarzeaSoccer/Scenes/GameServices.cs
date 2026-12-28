@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using VarzeaSoccer.Audio;
 using VarzeaSoccer.Core.Teams;
@@ -191,6 +192,15 @@ public sealed class GameServices
         SaveSettings();
     }
 
+    /// <summary>Makes some teams better than others, or everybody equal, and saves it.</summary>
+    /// <param name="enabled">True for different teams.</param>
+    public void SetTeamStrength(bool enabled)
+    {
+        Settings.TeamStrength = enabled;
+        UseTeamEdits();
+        SaveSettings();
+    }
+
     /// <summary>Shows or hides the mouse cursor.</summary>
     /// <param name="visible">True to show it.</param>
     public void SetMouseVisible(bool visible) => _game.IsMouseVisible = visible;
@@ -198,7 +208,8 @@ public sealed class GameServices
     /// <summary>Gives the changes to whoever shows the teams.</summary>
     private void UseTeamEdits()
     {
-        TeamCatalog.Replace(TeamEdits.EditedTeams());
+        var teams = TeamEdits.EditedTeams();
+        TeamCatalog.Replace(Settings.TeamStrength ? teams : teams.Select(team => team with { Strength = TeamStrength.Average }).ToArray());
         Localizer.Overrides = TeamEdits.Texts();
     }
 

@@ -28,12 +28,14 @@ de amigos, domingo, asado y nadie responsable de nada.
   y más.
 - **Seis canchas:** tierra, un pastizal con tres vacas, un corralito entre dos casas, un campo
   inundado, una de cemento y un estadio abandonado. En los campeonatos, cada equipo tiene la suya.
-- **203 equipos de 24 países:** cada uno con su broma, sus frases del relator y sus cargadas.
+- **203 equipos de 24 países:** cada uno con su broma, sus frases del relator, sus cargadas
+  y una **fuerza** de 0 a 100, que se puede desactivar.
 - **Carrera con historia:** nueve países (Brasil, Argentina, Italia, Inglaterra, España,
   Portugal, Francia, Alemania y Países Bajos), con seis etapas cada uno, del asado del barrio
   al mundial. Gana **reputación** para abrir la siguiente etapa; hasta las derrotas cuentan.
-- **23 campeonatos:** copas, ligas, grupos con eliminatorias, gol de oro y penales.
-- **Editor de equipos:** cambia el nombre, las camisetas, la descripción, las frases del
+- **23 campeonatos:** copas, ligas, grupos con eliminatorias, gol de oro y penales. Cada uno
+  tiene su trofeo, de una licuadora a un balde.
+- **Editor de equipos:** cambia el nombre, las camisetas, la fuerza, la descripción, las frases del
   relator y las cargadas de cualquier equipo.
 - **Opciones:** 5 idiomas (English, Português, Español, Italiano, Deutsch), volúmenes, pantalla
   completa, 4 temas de color e interruptores para los efectos de movimiento y las cargadas.

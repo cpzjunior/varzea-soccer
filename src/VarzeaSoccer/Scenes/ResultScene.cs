@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using VarzeaSoccer.Core;
 using VarzeaSoccer.Core.Events;
 using VarzeaSoccer.Core.Teams;
 using VarzeaSoccer.Rendering;
@@ -10,9 +11,6 @@ namespace VarzeaSoccer.Scenes;
 /// <summary>The score, and how the neighborhood newspaper saw it.</summary>
 public sealed class ResultScene : Scene
 {
-    /// <summary>Headlines per outcome: <c>headline.won.0</c> to <c>headline.won.3</c>.</summary>
-    public const int HeadlinesPerOutcome = 4;
-
     /// <summary>Whoever was still pressing buttons must not press "Rematch" by accident.</summary>
     private const float DeafSeconds = 0.6f;
 
@@ -21,7 +19,7 @@ public sealed class ResultScene : Scene
     private readonly Team _rival;
     private readonly string _outcome;
     private readonly string? _detail;
-    private readonly int _headline;
+    private readonly string _headline;
     private readonly Menu _menu;
     private readonly string[] _notes;
     private float _seconds;
@@ -31,10 +29,12 @@ public sealed class ResultScene : Scene
     /// <param name="result">Final score.</param>
     /// <param name="mine">The player's team.</param>
     /// <param name="rival">The other team.</param>
+    /// <param name="ground">Where it was.</param>
     /// <param name="next">Builds the next screen in a championship; null after a quick match.</param>
     /// <param name="shootout">Penalties of both teams, if there were any.</param>
     /// <param name="notes">Lines under the newspaper, such as the reputation earned.</param>
-    public ResultScene(GameServices services, MatchFinished result, Team mine, Team rival, Func<IScene>? next = null, (int Mine, int Rival)? shootout = null, string[]? notes = null)
+    /// <param name="isTitle">True if it was worth a championship.</param>
+    public ResultScene(GameServices services, MatchFinished result, Team mine, Team rival, PitchId ground, Func<IScene>? next = null, (int Mine, int Rival)? shootout = null, string[]? notes = null, bool isTitle = false)
         : base(services)
     {
         _result = result;
@@ -46,7 +46,10 @@ public sealed class ResultScene : Scene
         _detail = shootout is { } kicks ? Text.Format("result.penalties", kicks.Mine, kicks.Rival) : result.IsGolden ? Text.Get("result.golden") : null;
 
         // Chosen once: a random choice inside Draw would change in every frame.
-        _headline = Random.Shared.Next(HeadlinesPerOutcome);
+        // The decks outlive the screen, so a headline only comes back after all the others of its kind.
+        var kind = Headlines.Choose(
+            new MatchNews(difference, result.Left + result.Right == 0, result.IsGolden, shootout is not null, mine.Strength - rival.Strength, isTitle, ground), Random.Shared);
+        _headline = $"headline.{kind}.{LineDeck.Shared.Draw($"headline.{kind}", Headlines.LinesOf(kind))}";
 
         if (next is not null)
         {
@@ -92,7 +95,7 @@ public sealed class ResultScene : Scene
         renderer.FillRect(214f, 260f, 840f, 3f, ink);
 
         var names = new object[] { _mine.Name, _rival.Name };
-        renderer.DrawWrapped(renderer.UiFont, Text.Format($"headline.{_outcome}.{_headline}", names), 634f, 282f, 820f, ink, 1.0f);
+        renderer.DrawWrapped(renderer.UiFont, Text.Format(_headline, names), 634f, 282f, 820f, ink, 1.0f);
         for (var i = 0; i < _notes.Length; i++)
         {
             renderer.DrawText(renderer.UiFont, _notes[i], new Vector2(640f, 466f + i * 32f), i == 0 ? renderer.Theme.Text : renderer.Theme.Accent, TextAlign.Center, 0.72f);

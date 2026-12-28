@@ -167,7 +167,7 @@ public sealed class ChampionshipRun
         var round = Rounds[CurrentRound];
         foreach (var fixture in round.Fixtures.Where(fixture => !fixture.IsPlayed))
         {
-            ScoreSimulator.Play(fixture, round.Stage != Stage.Group, random);
+            ScoreSimulator.Play(fixture, round.Stage != Stage.Group, random, TeamCatalog.Find(fixture.Home)!.Strength, TeamCatalog.Find(fixture.Away)!.Strength);
         }
 
         CurrentRound++;

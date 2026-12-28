@@ -68,8 +68,8 @@ public sealed class QuickMatchScene : Scene
         var mine = TeamCatalog.Find(quick.MyTeam)!;
         var rival = TeamCatalog.Find(quick.RivalTeam)!;
         return new MatchScene(services, new MatchSetup(
-            quick.ToRules(), mine, rival, quick.AtHome, quick.MateProfile(), quick.RivalProfile(),
-            result => new ResultScene(services, result, mine, rival)));
+            quick.ToRules(), mine, rival, quick.AtHome, quick.MateLevel(), quick.RivalLevel(),
+            result => new ResultScene(services, result, mine, rival, quick.Ground)));
     }
 
     /// <inheritdoc />
@@ -99,7 +99,7 @@ public sealed class QuickMatchScene : Scene
         }
         else
         {
-            TeamCard.Draw(renderer, Text, TeamCatalog.Find(_about)!);
+            TeamCard.Draw(renderer, Text, TeamCatalog.Find(_about)!, Services.Settings.TeamStrength);
         }
 
         ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));

@@ -39,11 +39,11 @@ public interface IChampionshipHost
     /// <summary>Players and length of the matches.</summary>
     QuickMatchSettings Match { get; }
 
-    /// <summary>How the player's teammates play.</summary>
-    CpuProfile Mates { get; }
+    /// <summary>Level of the player's teammates, before counting the strength of the team.</summary>
+    float MateLevel { get; }
 
-    /// <summary>How the rivals play.</summary>
-    CpuProfile Rivals { get; }
+    /// <summary>Level of the rivals, before counting their strength.</summary>
+    float RivalLevel { get; }
 
     /// <summary>Goalkeeper of the rivals in a shootout.</summary>
     Difficulty Difficulty { get; }
@@ -55,6 +55,9 @@ public interface IChampionshipHost
     /// <param name="score">How the match ended.</param>
     /// <returns>Lines to show with the result.</returns>
     string[] Record(PlayerScore score);
+
+    /// <summary>What to add to the ceremony when the player wins it.</summary>
+    Celebration Celebrate();
 
     /// <summary>Forgets the championship.</summary>
     /// <returns>The screen that comes next.</returns>
@@ -72,10 +75,10 @@ public sealed class LooseChampionship(GameServices services) : IChampionshipHost
     public QuickMatchSettings Match => services.Championship.Match;
 
     /// <inheritdoc />
-    public CpuProfile Mates => Match.MateProfile();
+    public float MateLevel => Match.MateLevel();
 
     /// <inheritdoc />
-    public CpuProfile Rivals => Match.RivalProfile();
+    public float RivalLevel => Match.RivalLevel();
 
     /// <inheritdoc />
     public Difficulty Difficulty => Match.Difficulty;
@@ -90,6 +93,9 @@ public sealed class LooseChampionship(GameServices services) : IChampionshipHost
         services.SaveChampionship();
         return Array.Empty<string>();
     }
+
+    /// <inheritdoc />
+    public Celebration Celebrate() => Celebration.Simple;
 
     /// <inheritdoc />
     public IScene Close()
@@ -271,10 +277,10 @@ public sealed class ChampionshipScene : Scene
         {
             // Saved before anything is shown: closing the window does not give another chance.
             var notes = host.Record(new PlayerScore(result.Left, result.Right, result.IsGolden, penalties?.Mine ?? 0, penalties?.Rival ?? 0));
-            return new ResultScene(services, result, mine, rival, () => new ChampionshipScene(services, host), penalties, notes);
+            return new ResultScene(services, result, mine, rival, rules.Pitch.Id, () => TrophyScene.AfterMatch(services, host), penalties, notes, run.IsOver() && run.Champion() == run.MyTeam);
         }
 
-        return new MatchScene(services, new MatchSetup(rules, mine, rival, isHome, host.Mates, host.Rivals, AfterMatch));
+        return new MatchScene(services, new MatchSetup(rules, mine, rival, isHome, host.MateLevel, host.RivalLevel, AfterMatch));
     }
 
     /// <summary>Views that have something to show.</summary>
@@ -315,7 +321,8 @@ public sealed class ChampionshipScene : Scene
         var (homeKit, awayKit) = Kit.Choose(home, away);
         TeamCard.DrawShirt(renderer, new Vector2(center - 100f, Top + 92f), homeKit);
         TeamCard.DrawShirt(renderer, new Vector2(center + 100f, Top + 92f), awayKit);
-        renderer.DrawTextCentered(renderer.UiFont, "x", new Vector2(center, Top + 96f), theme.TextDim, 1f);
+        var strengths = Services.Settings.TeamStrength ? $"{home.Strength} x {away.Strength}" : "x";
+        renderer.DrawTextCentered(renderer.UiFont, strengths, new Vector2(center, Top + 96f), theme.TextDim, 0.8f);
         DrawCenteredName(renderer, home, center, Top + 146f);
         renderer.DrawText(renderer.UiFont, "x", new Vector2(center, Top + 172f), theme.TextDim, TextAlign.Center, 0.6f);
         DrawCenteredName(renderer, away, center, Top + 192f);

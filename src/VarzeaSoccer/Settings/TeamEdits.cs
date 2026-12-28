@@ -20,6 +20,9 @@ public sealed class TeamEdit
     /// <summary>Second kit.</summary>
     public KitColor? SecondKit { get; set; }
 
+    /// <summary>Strength, from 0 to 100.</summary>
+    public int? Strength { get; set; }
+
     /// <summary>Description.</summary>
     public string? About { get; set; }
 
@@ -31,7 +34,7 @@ public sealed class TeamEdit
 
     /// <summary>True if nothing was changed.</summary>
     public bool IsEmpty() =>
-        Name is null && Initials is null && FirstKit is null && SecondKit is null && About is null && Lines.Concat(Taunts).All(text => text is null);
+        Name is null && Initials is null && FirstKit is null && SecondKit is null && Strength is null && About is null && Lines.Concat(Taunts).All(text => text is null);
 }
 
 /// <summary>
@@ -160,6 +163,7 @@ public sealed class TeamEdits
                 edit.SecondKit = null;
             }
 
+            edit.Strength = edit.Strength is { } strength ? Math.Clamp(strength, TeamStrength.Min, TeamStrength.Max) : null;
             if (edit.IsEmpty())
             {
                 Teams.Remove(tag);
@@ -194,5 +198,6 @@ public sealed class TeamEdits
         Initials = edit.Initials ?? team.Initials,
         FirstKit = edit.FirstKit ?? team.FirstKit,
         SecondKit = edit.SecondKit ?? team.SecondKit,
+        Strength = edit.Strength ?? team.Strength,
     };
 }

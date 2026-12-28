@@ -59,16 +59,11 @@ public sealed class QuickMatchSettings
         Pitch = Pitch.Of(Ground),
     };
 
-    /// <summary>How the rival plays.</summary>
-    public CpuProfile RivalProfile() => Difficulty switch
-    {
-        Difficulty.Rookie => CpuProfile.Rookie,
-        Difficulty.Legend => CpuProfile.Legend,
-        _ => CpuProfile.Regular,
-    };
+    /// <summary>Level of the rival, before counting the strength of the team: see <see cref="CpuProfile.At"/>.</summary>
+    public float RivalLevel() => (int)Difficulty;
 
-    /// <summary>How the player's teammates play: never worse than a Sunday regular.</summary>
-    public CpuProfile MateProfile() => Difficulty == Difficulty.Legend ? CpuProfile.Legend : CpuProfile.Regular;
+    /// <summary>Level of the player's teammates: never much worse than a Sunday regular.</summary>
+    public float MateLevel() => Difficulty == Difficulty.Legend ? RivalLevel() : CpuProfile.MateLevel;
 
     /// <summary>Brings every value back into its valid range.</summary>
     public void Sanitize()

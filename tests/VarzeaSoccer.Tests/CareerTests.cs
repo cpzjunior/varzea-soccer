@@ -172,6 +172,9 @@ public class CareerTests
         Assert.Equal(CpuProfile.Legend, CpuProfile.At(2f));
         Assert.InRange(CpuProfile.At(0.5f).Pace, CpuProfile.Rookie.Pace, CpuProfile.Regular.Pace);
         Assert.InRange(CpuProfile.At(1.6f).KeeperError, CpuProfile.Legend.KeeperError, CpuProfile.Regular.KeeperError);
+        Assert.True(CpuProfile.At(-0.3f).AimError > CpuProfile.Rookie.AimError);
+        Assert.True(CpuProfile.At(2.3f).AimError < CpuProfile.Legend.AimError);
+        Assert.InRange(CpuProfile.At(9f).Pace, CpuProfile.Legend.Pace, 1f);
     }
 
     private static CareerProgress NewCareer(string country = "BR")

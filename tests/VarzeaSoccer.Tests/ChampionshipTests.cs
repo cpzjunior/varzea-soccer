@@ -5,6 +5,7 @@ using System.Linq;
 using VarzeaSoccer.Core;
 using VarzeaSoccer.Core.Championships;
 using VarzeaSoccer.Core.Teams;
+using VarzeaSoccer.Rendering;
 using VarzeaSoccer.Settings;
 using Xunit;
 
@@ -70,6 +71,12 @@ public class ChampionshipTests
     [InlineData(ChampionshipId.LiberaDores, 32)]
     [InlineData(ChampionshipId.Mundial, 32)]
     public void Every_championship_has_the_agreed_size(ChampionshipId id, int size) => Assert.Equal(size, Championship.Of(id).Size);
+
+    [Fact]
+    public void Every_championship_has_its_own_trophy()
+    {
+        Assert.All(Enum.GetValues<ChampionshipId>(), id => Assert.True(TrophyArt.Has(id), $"{id} has no trophy."));
+    }
 
     [Fact]
     public void Brazilians_enter_the_cup_of_the_Americas_and_Europeans_do_not()

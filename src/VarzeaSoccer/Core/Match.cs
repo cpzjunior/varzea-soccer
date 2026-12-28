@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using VarzeaSoccer.Core.Chaos;
 using VarzeaSoccer.Core.Events;
+using VarzeaSoccer.Core.Teams;
 
 namespace VarzeaSoccer.Core;
 
@@ -552,7 +553,7 @@ public sealed class Match : IMatchView
             move = Vector2.Normalize(move);
         }
 
-        var speed = player.IsKeeper ? KeeperSpeed : RunSpeed;
+        var speed = (player.IsKeeper ? KeeperSpeed : RunSpeed) * BodyOf(player.Side);
         if (Carrier == player)
         {
             // Nobody runs as fast with a ball as without it, and charging a shot takes balance.
@@ -910,6 +911,9 @@ public sealed class Match : IMatchView
         _events.Publish(new DummyPlayed(player, next));
     }
 
+    /// <summary>How the strength of a team changes its legs and shots.</summary>
+    private float BodyOf(Side side) => TeamStrength.Body(side == Side.Left ? Rules.LeftStrength : Rules.RightStrength);
+
     /// <summary>Speed of a pass when it leaves the foot.</summary>
     private float PassSpeed(float distance) => Math.Clamp(distance * CurrentDrag() + PassArrivalSpeed, 380f, 780f);
 
@@ -933,7 +937,7 @@ public sealed class Match : IMatchView
     {
         var power = player.Charge;
         var climb = power > SkyChargeLimit ? 290f : power > 0.4f ? (power - 0.4f) * 190f : 0f;
-        Kick(player, AimAtGoal(player, command) * (430f + 430f * power), climb, isShot: true, power);
+        Kick(player, AimAtGoal(player, command) * (430f + 430f * power) * BodyOf(player.Side), climb, isShot: true, power);
     }
 
     /// <summary>
@@ -1002,7 +1006,7 @@ public sealed class Match : IMatchView
             player.HeaderSeconds = 0f;
             player.JumpSeconds = 0.35f;
             _events.Publish(new BallHeaded(player));
-            Kick(player, AimAtGoal(player, command with { AimAt = player.HeaderAim }) * 570f, climb: 30f, isShot: true, power: 0.5f);
+            Kick(player, AimAtGoal(player, command with { AimAt = player.HeaderAim }) * 570f * BodyOf(player.Side), climb: 30f, isShot: true, power: 0.5f);
             return;
         }
 

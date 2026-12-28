@@ -28,12 +28,14 @@ Na gíria, "virou várzea" é quando ninguém mais manda em nada. O jogo honra o
   chinelada de mãe, abelhas, melancia no lugar da bola, ambulância sem freio e mais.
 - **Seis campos:** terrão, pasto com três vacas, cercadinho entre duas casas, campo da enchente,
   quadra de cimento e estádio abandonado. Nos campeonatos, cada time tem o seu.
-- **203 times de 24 países:** cada um com a sua piada, falas do narrador e provocações.
+- **203 times de 24 países:** cada um com a sua piada, falas do narrador, provocações e uma
+  **força** de 0 a 100, que pode ser desligada.
 - **Carreira com história:** nove países (Brasil, Argentina, Itália, Inglaterra, Espanha,
   Portugal, França, Alemanha e Holanda), seis etapas em cada um, do churrasco do bairro ao
   mundial. Ganhe **reputação** para abrir a próxima etapa; até derrota conta.
-- **23 campeonatos:** copas, ligas, grupos com mata-mata, gol de ouro e pênaltis.
-- **Editor de times:** mude nome, uniformes, descrição, falas do narrador e provocações de
+- **23 campeonatos:** copas, ligas, grupos com mata-mata, gol de ouro e pênaltis. Cada um
+  tem o seu troféu, de um liquidificador a um balde.
+- **Editor de times:** mude nome, uniformes, força, descrição, falas do narrador e provocações de
   qualquer time.
 - **Opções:** 5 idiomas (English, Português, Español, Italiano, Deutsch), volumes, tela cheia,
   4 temas de cores e chaves para os efeitos de movimento e para as provocações.

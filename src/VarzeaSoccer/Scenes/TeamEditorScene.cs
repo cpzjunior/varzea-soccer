@@ -48,13 +48,14 @@ public sealed class TeamEditorScene : Scene
         _secondKit = new KitItem(() => Text.Get("editor.secondKit"), KitName, () => Current.SecondKit, color => AcceptsKits(Current.FirstKit, color), color => SetKits(Current.FirstKit, color));
         _nameItem = Row(new Field(() => Text.Get("editor.name"), TeamEdits.NameLength, () => Current.Name, () => Original.Name, (edit, text) => edit.Name = text));
 
-        _menu = new Menu { Top = 66f, Width = 1200f, RowHeight = 29f, TextScale = 0.6f, OnBack = GoBack }
+        _menu = new Menu { Top = 66f, Width = 1200f, RowHeight = 28f, TextScale = 0.6f, OnBack = GoBack }
             .Add(new CountryItem(() => Text.Get("editor.country"), code => Text.Get($"country.{code}"), () => _tag, _ => true, tag => _tag = tag))
             .Add(new TeamItem(() => Text.Get("editor.team"), () => _tag, _ => true, tag => _tag = tag))
             .Add(_nameItem)
             .Add(Row(new Field(() => Text.Get("editor.initials"), TeamEdits.InitialsLength, () => Current.Initials, () => Original.Initials, (edit, text) => edit.Initials = text?.ToUpperInvariant())))
             .Add(_firstKit)
             .Add(_secondKit)
+            .Add(new SliderItem(() => Text.Get("editor.strength"), StrengthNow, SetStrength, step: 5, min: TeamStrength.Min, max: TeamStrength.Max, format: value => $"{value}"))
             .Add(TextRow(() => Text.Get("editor.about"), TeamEdits.AboutLength, () => $"team.{_tag}.about", (edit, text) => edit.About = text));
         for (var i = 0; i < TeamEdits.TextsPerKind; i++)
         {
@@ -227,6 +228,16 @@ public sealed class TeamEditorScene : Scene
         var isOriginal = first == Original.FirstKit && second == Original.SecondKit;
         edit.FirstKit = isOriginal ? null : first;
         edit.SecondKit = isOriginal ? null : second;
+        Save(edit);
+    }
+
+    /// <summary>The number of the team, even while the option that ignores it is on.</summary>
+    private int StrengthNow() => EditOfTeam().Strength ?? Original.Strength;
+
+    private void SetStrength(int strength)
+    {
+        var edit = EditOfTeam();
+        edit.Strength = strength == Original.Strength ? null : strength;
         Save(edit);
     }
 

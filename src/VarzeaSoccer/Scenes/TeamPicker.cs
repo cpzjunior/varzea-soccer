@@ -100,11 +100,20 @@ public static class TeamCard
     /// <param name="renderer">Where to draw.</param>
     /// <param name="text">Translations.</param>
     /// <param name="team">The team.</param>
-    public static void Draw(Renderer renderer, Localizer text, Team team)
+    /// <param name="showStrength">False when every team is as good as any other.</param>
+    public static void Draw(Renderer renderer, Localizer text, Team team, bool showStrength)
     {
         DrawShirt(renderer, new Vector2(176f, 566f), team.FirstKit);
         DrawShirt(renderer, new Vector2(246f, 566f), team.SecondKit);
         renderer.DrawText(renderer.UiFont, $"{team.Initials}  ·  {text.Get($"country.{team.Country}")}", new Vector2(718f, 504f), renderer.Theme.Accent, TextAlign.Center, 0.72f);
+        if (showStrength)
+        {
+            // Under the shirts, the number and a bar.
+            renderer.FillRect(136f, 630f, 150f, 8f, renderer.Theme.TextDim * 0.35f);
+            renderer.FillRect(136f, 630f, 150f * team.Strength / TeamStrength.Max, 10f, renderer.Theme.Accent);
+            renderer.DrawText(renderer.UiFont, $"{text.Get("editor.strength")} {team.Strength}", new Vector2(136f, 609f), renderer.Theme.Accent, TextAlign.Left, 0.56f);
+        }
+
         renderer.DrawWrapped(renderer.UiFont, text.Get($"team.{team.Tag}.about"), 718f, 536f, 850f, renderer.Theme.Text, 0.58f);
     }
 

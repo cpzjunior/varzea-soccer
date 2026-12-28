@@ -1,4 +1,5 @@
 using VarzeaSoccer.Core.Chaos;
+using VarzeaSoccer.Core.Teams;
 
 namespace VarzeaSoccer.Core;
 
@@ -8,7 +9,9 @@ namespace VarzeaSoccer.Core;
 /// <param name="Chaos">How often something absurd happens.</param>
 /// <param name="Pitch">The ground.</param>
 /// <param name="NeedsWinner">True if a draw leads to extra time with a golden goal.</param>
-public sealed record MatchRules(int PlayersPerSide, float HalfSeconds, ChaosLevel Chaos, Pitch Pitch, bool NeedsWinner = false)
+/// <param name="LeftStrength">Strength of the left team, from 0 to 100.</param>
+/// <param name="RightStrength">Strength of the right team, from 0 to 100.</param>
+public sealed record MatchRules(int PlayersPerSide, float HalfSeconds, ChaosLevel Chaos, Pitch Pitch, bool NeedsWinner = false, int LeftStrength = TeamStrength.Average, int RightStrength = TeamStrength.Average)
 {
     /// <summary>Smallest team: a goalkeeper and two others.</summary>
     public const int MinPlayers = 3;

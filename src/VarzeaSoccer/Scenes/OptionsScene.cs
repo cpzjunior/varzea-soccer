@@ -20,6 +20,7 @@ public sealed class OptionsScene : Scene
     private readonly Menu _menu;
     private readonly MenuItem _effectsItem;
     private readonly MenuItem _tauntsItem;
+    private readonly MenuItem _strengthItem;
 
     /// <summary>Builds the options menu.</summary>
     /// <param name="services">Shared game services.</param>
@@ -44,7 +45,14 @@ public sealed class OptionsScene : Scene
             Services.SetTaunts,
             OnOffText);
 
-        _menu = new Menu { Top = 126f, Width = 780f, RowHeight = 43f, TextScale = 0.9f, OnBack = GoBack }
+        _strengthItem = new ChoiceItem<bool>(
+            () => Text.Get("options.teamStrength"),
+            OnOff,
+            () => settings.TeamStrength,
+            Services.SetTeamStrength,
+            OnOffText);
+
+        _menu = new Menu { Top = 122f, Width = 780f, RowHeight = 40f, TextScale = 0.86f, OnBack = GoBack }
             .Add(new ChoiceItem<Language>(
                 () => Text.Get("options.language"),
                 LanguageCatalog.All,
@@ -81,7 +89,8 @@ public sealed class OptionsScene : Scene
                 Services.SetTheme,
                 theme => Text.Get($"theme.{theme}")))
             .Add(_effectsItem)
-            .Add(_tauntsItem);
+            .Add(_tauntsItem)
+            .Add(_strengthItem);
 
         // It needs a keyboard, and nobody changes shirts in the middle of a match.
         if (services.Platform.HasWindow && returnTo is MainMenuScene)
@@ -113,7 +122,7 @@ public sealed class OptionsScene : Scene
 
     /// <summary>Explains the highlighted row when it needs explaining; otherwise the controls.</summary>
     private string ContextHelp() =>
-        Text.Get(_menu.Selected == _effectsItem ? "options.visualEffects.help" : _menu.Selected == _tauntsItem ? "options.taunts.help" : "controls.line1");
+        Text.Get(_menu.Selected == _effectsItem ? "options.visualEffects.help" : _menu.Selected == _tauntsItem ? "options.taunts.help" : _menu.Selected == _strengthItem ? "options.teamStrength.help" : "controls.line1");
 
     /// <summary>"On" or "Off" in the current language.</summary>
     private string OnOffText(bool value) => Text.Get(value ? "options.on" : "options.off");

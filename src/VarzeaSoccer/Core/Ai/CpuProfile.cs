@@ -30,20 +30,26 @@ public sealed record CpuProfile(
     float DodgeChance)
 {
     /// <summary>Came for the barbecue.</summary>
-    public static CpuProfile Rookie { get; } = new(0.42f, 130f, 0.25f, 0.25f, 0.3f, 1, 125f, 0.74f, 0.66f, 62f, 0.1f, 0.35f);
+    public static CpuProfile Rookie { get; } = new(0.38f, 117f, 0.28f, 0.28f, 0.33f, 1, 113f, 0.81f, 0.73f, 56f, 0.11f, 0.39f);
 
     /// <summary>Plays every Sunday.</summary>
-    public static CpuProfile Regular { get; } = new(0.22f, 68f, 0.4f, 0.5f, 0.6f, 1, 80f, 0.88f, 0.72f, 58f, 0.3f, 0.7f);
+    public static CpuProfile Regular { get; } = new(0.2f, 61f, 0.44f, 0.55f, 0.66f, 1, 72f, 0.94f, 0.79f, 52f, 0.33f, 0.77f);
 
     /// <summary>Almost turned professional, and mentions it often.</summary>
     public static CpuProfile Legend { get; } = new(0.11f, 40f, 0.5f, 0.8f, 0.85f, 2, 60f, 0.98f, 0.85f, 46f, 0.8f, 0.9f);
 
+    /// <summary>How good the player's teammates are, at least: almost Sunday regulars.</summary>
+    public const float MateLevel = 0.85f;
+
+    /// <summary>How far a level may go past the ends of the scale.</summary>
+    private const float Beyond = 0.4f;
+
     /// <summary>A level between the three above, for a rival that improves little by little.</summary>
-    /// <param name="level">0 is <see cref="Rookie"/>, 1 is <see cref="Regular"/> and 2 is <see cref="Legend"/>.</param>
+    /// <param name="level">0 is <see cref="Rookie"/>, 1 is <see cref="Regular"/> and 2 is <see cref="Legend"/>. A little below or above goes on in the same direction.</param>
     public static CpuProfile At(float level)
     {
         var (low, high) = level < 1f ? (Rookie, Regular) : (Regular, Legend);
-        var amount = Math.Clamp(level < 1f ? level : level - 1f, 0f, 1f);
+        var amount = Math.Clamp(level < 1f ? level : level - 1f, -Beyond, 1f + Beyond);
         float Between(float from, float to) => from + (to - from) * amount;
         return new CpuProfile(
             Between(low.ThinkSeconds, high.ThinkSeconds),
@@ -53,8 +59,8 @@ public sealed record CpuProfile(
             Between(low.HeaderChance, high.HeaderChance),
             amount >= 0.5f ? high.Chasers : low.Chasers,
             Between(low.CoverDistance, high.CoverDistance),
-            Between(low.Pace, high.Pace),
-            Between(low.KeeperPace, high.KeeperPace),
+            MathF.Min(1f, Between(low.Pace, high.Pace)),
+            MathF.Min(1f, Between(low.KeeperPace, high.KeeperPace)),
             Between(low.KeeperError, high.KeeperError),
             Between(low.CutChance, high.CutChance),
             Between(low.DodgeChance, high.DodgeChance));
