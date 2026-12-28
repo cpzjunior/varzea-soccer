@@ -102,7 +102,16 @@ public sealed class Ambulance
     /// <summary>True if it points to the left.</summary>
     public bool LooksLeft { get; internal init; }
 
-    /// <summary>Which fence it must be pushed to: -1 for the top one, 1 for the bottom one.</summary>
+    /// <summary>Where it points: -1 for left, 1 for right.</summary>
+    public float Heading => LooksLeft ? -1f : 1f;
+
+    /// <summary>The rear end of the body axis, where people push.</summary>
+    public Vector2 Rear => Position - new Vector2(Heading * HalfLength, 0f);
+
+    /// <summary>How far people pushed it since it broke down.</summary>
+    internal float Pushed { get; set; }
+
+    /// <summary>Which fence it leaves through: -1 for the top one, 1 for the bottom one.</summary>
     public float ExitSide => Position.Y < MiddleY ? -1f : 1f;
 
     /// <summary>Half the height of the pitch.</summary>

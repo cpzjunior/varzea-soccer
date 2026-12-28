@@ -399,19 +399,7 @@ public sealed class CpuSquad : ISquadController
 
         if (match.Ambulance is { State: AmbulanceState.Broken, StateSeconds: > 1.2f } ambulance && ShouldPush(match, player, ambulance))
         {
-            // Shoulder to the metal, each one with their own piece of it.
-            var place = new Vector2(ambulance.Position.X + Ambulance.HalfLength * 0.6f * (player.Side == Side.Left ? -1f : 1f), ambulance.Position.Y);
-            mind.Target = place - new Vector2(0f, ambulance.ExitSide * (Ambulance.Radius + Footballer.Radius - 4f));
-            var isInFront = (player.Position.Y - ambulance.Position.Y) * ambulance.ExitSide > -Ambulance.Radius;
-            if (isInFront)
-            {
-                // Pushing from the front would keep it here: around the corner first.
-                var corner = Ambulance.HalfLength + Ambulance.Radius + Footballer.Radius + 8f;
-                var end = player.Position.X < ambulance.Position.X ? -corner : corner;
-                var isAtCorner = MathF.Abs(player.Position.X - ambulance.Position.X) > corner - 12f;
-                mind.Target = new Vector2(ambulance.Position.X + end, isAtCorner ? mind.Target.Y : player.Position.Y);
-            }
-
+            mind.Target = PushSpot(match, player, ambulance);
             return;
         }
 
@@ -540,15 +528,40 @@ public sealed class CpuSquad : ISquadController
     }
 
     /// <summary>
+    /// Shoulder to the metal, at the rear: the volunteers of a team stay above the axis of the
+    /// ambulance and the others below, in an arc. Whoever is beside it or ahead goes around first.
+    /// </summary>
+    private static Vector2 PushSpot(IMatchView match, Footballer player, Ambulance ambulance)
+    {
+        const float reach = Ambulance.Radius + Footballer.Radius;
+        if ((ambulance.Rear.X - player.Position.X) * ambulance.Heading < 2f)
+        {
+            var isAbove = player.Position.Y < ambulance.Position.Y;
+            var lane = ambulance.Position.Y + (isAbove ? -1f : 1f) * (reach + 8f);
+            var isInLane = MathF.Abs(player.Position.Y - ambulance.Position.Y) > reach + 2f;
+            return new Vector2(isInLane ? ambulance.Rear.X - ambulance.Heading * reach : player.Position.X, lane);
+        }
+
+        var angle = PushRank(match, player, ambulance) == 0 ? 0.42f : 1.2f;
+        return ambulance.Rear + new Vector2(-ambulance.Heading * MathF.Cos(angle), (player.Side == Side.Left ? -1f : 1f) * MathF.Sin(angle)) * (reach - 3f);
+    }
+
+    /// <summary>
     /// True for the volunteers: the two closest of each team, or one in the smallest teams.
     /// Whoever is controlled by a person may be one of them, and is free to ignore it.
     /// </summary>
     private static bool ShouldPush(IMatchView match, Footballer player, Ambulance ambulance)
     {
         var volunteers = match.Rules.PlayersPerSide > 3 ? 2 : 1;
-        var own = Vector2.DistanceSquared(player.Position, ambulance.Position);
-        return player != match.Carrier && match.Team(player.Side).Count(mate => mate != player && !mate.IsKeeper && mate.CanPlay
-            && mate != match.Carrier && Vector2.DistanceSquared(mate.Position, ambulance.Position) < own) < volunteers;
+        return player != match.Carrier && PushRank(match, player, ambulance) < volunteers;
+    }
+
+    /// <summary>How many teammates are closer to the ambulance.</summary>
+    private static int PushRank(IMatchView match, Footballer player, Ambulance ambulance)
+    {
+        var own = Vector2.DistanceSquared(player.Position, ambulance.Rear);
+        return match.Team(player.Side).Count(mate => mate != player && !mate.IsKeeper && mate.CanPlay
+            && mate != match.Carrier && Vector2.DistanceSquared(mate.Position, ambulance.Rear) < own);
     }
 
     /// <summary>Goes around a cow, or a broken ambulance, instead of insisting.</summary>

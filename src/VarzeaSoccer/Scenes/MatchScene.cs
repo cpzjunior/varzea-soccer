@@ -38,6 +38,9 @@ public sealed record MatchSetup(
 public sealed class MatchScene : Scene
 {
     private const float EndSeconds = 1.8f;
+
+    /// <summary>How long the arrow of a new player blinks.</summary>
+    private const float NewMarkSeconds = 0.45f;
     private static readonly Color[] MudColors = { new(112, 78, 50), new(128, 156, 168), new(92, 62, 40) };
 
     private readonly MatchSetup _setup;
@@ -62,6 +65,8 @@ public sealed class MatchScene : Scene
     private float _endSeconds;
     private MatchFinished? _result;
     private bool _hasPlayed;
+    private Footballer? _marked;
+    private float _markedAt = -9f;
     private Footballer? _stained;
     private float _stainSeconds;
     private float _lastShout = -9f;
@@ -435,10 +440,19 @@ public sealed class MatchScene : Scene
             return;
         }
 
-        var tip = ground - new Vector2(0f, 48f + MathF.Sin(_seconds * 6f) * 3f);
-        for (var row = 0; row < 8; row++)
+        if (_marked != selected)
         {
-            renderer.FillRect(tip.X - row, tip.Y - row, row * 2f + 1f, 1.5f, accent);
+            _marked = selected;
+            _markedAt = _seconds;
+        }
+
+        // Whoever has just been taken over gets a bigger arrow that blinks: the eyes find it at once.
+        var isNew = _seconds - _markedAt < NewMarkSeconds;
+        var rows = isNew ? 15 : 8;
+        var tip = ground - new Vector2(0f, 48f + MathF.Sin(_seconds * 6f) * 3f);
+        for (var row = 0; row < rows; row++)
+        {
+            renderer.FillRect(tip.X - row, tip.Y - row, row * 2f + 1f, 1.5f, isNew && MathF.Sin(_seconds * 50f) > 0f ? Color.White : accent);
         }
 
         var rest = _match.SlideRestOf(selected.Side);

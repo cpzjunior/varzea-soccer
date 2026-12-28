@@ -57,6 +57,9 @@ public sealed class ChaosDirector
     /// <summary>What one person can push, in units per second. Four of them are almost an engine.</summary>
     private const float PushSpeed = 34f;
 
+    /// <summary>Pushed this far, the engine starts.</summary>
+    private const float PushStartDistance = 160f;
+
     /// <summary>Chance of a fan jumping the fence for a shot that is going in. Once per match.</summary>
     private const double InvasionChance = 0.2;
 
@@ -1116,18 +1119,14 @@ public sealed class ChaosDirector
                 break;
 
             case AmbulanceState.Broken:
-                ambulance.Velocity = new Vector2(0f, ambulance.ExitSide * PushSpeed * Pushers(ambulance).Length);
-                if (ambulance.Position.Y < -6f || ambulance.Position.Y > _match.Rules.Pitch.Height + 6f)
+                ambulance.Velocity = new Vector2(ambulance.Heading * PushSpeed * Pushers(ambulance).Length, 0f);
+                ambulance.Pushed += ambulance.Velocity.Length() * deltaSeconds;
+                if (ambulance.Pushed > PushStartDistance || ambulance.StateSeconds > ambulance.RepairSeconds)
                 {
-                    // Past the fence nobody can reach it, but the street goes downhill.
-                    SetState(ambulance, AmbulanceState.Leaving);
-                }
-                else if (ambulance.StateSeconds > ambulance.RepairSeconds)
-                {
-                    // Whoever was pushing now pushes nothing.
+                    // Whoever was pushing now pushes nothing, and lands on their face.
                     foreach (var player in Pushers(ambulance))
                     {
-                        _match.KnockDown(player, new Vector2(0f, ambulance.ExitSide * 120f), FallCause.Ambulance);
+                        _match.KnockDown(player, new Vector2(ambulance.Heading * 120f, 0f), FallCause.Ambulance);
                     }
 
                     SetState(ambulance, AmbulanceState.Leaving);
@@ -1136,7 +1135,7 @@ public sealed class ChaosDirector
                 break;
 
             default:
-                ambulance.Velocity += new Vector2((ambulance.LooksLeft ? -90f : 90f), ambulance.ExitSide * 260f) * deltaSeconds;
+                ambulance.Velocity += new Vector2(ambulance.Heading * 150f, ambulance.ExitSide * 240f) * deltaSeconds;
                 break;
         }
 
@@ -1156,9 +1155,9 @@ public sealed class ChaosDirector
         ambulance.StateSeconds = 0f;
     }
 
-    /// <summary>Everybody leaning on the right side of the ambulance.</summary>
+    /// <summary>Everybody leaning on the rear of the ambulance.</summary>
     private Footballer[] Pushers(Ambulance ambulance) => _match.Everybody
-        .Where(player => player.CanPlay && player != _match.Carrier && (ambulance.Position.Y - player.Position.Y) * ambulance.ExitSide > 0f
+        .Where(player => player.CanPlay && player != _match.Carrier && (ambulance.Rear.X - player.Position.X) * ambulance.Heading > 0f
             && Vector2.Distance(ambulance.AxisPointNear(player.Position), player.Position) < Ambulance.Radius + Footballer.Radius + 7f)
         .Take(4)
         .ToArray();

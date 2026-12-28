@@ -29,7 +29,7 @@ public sealed class QuickMatchSettings
     /// <summary>Tag of the player's team.</summary>
     public string MyTeam { get; set; } = "TAP";
 
-    /// <summary>Tag of the rival team.</summary>
+    /// <summary>Tag of the rival team. It may be the same: one side plays with the second kit.</summary>
     public string RivalTeam { get; set; } = "LEC";
 
     /// <summary>True if the player's team is the home team, which never changes its shirt.</summary>
@@ -69,10 +69,7 @@ public sealed class QuickMatchSettings
     public void Sanitize()
     {
         MyTeam = (TeamCatalog.Find(MyTeam) ?? TeamCatalog.All[0]).Tag;
-        if (TeamCatalog.Find(RivalTeam) is null || RivalTeam == MyTeam)
-        {
-            RivalTeam = TeamCatalog.All.First(team => team.Tag != MyTeam).Tag;
-        }
+        RivalTeam = (TeamCatalog.Find(RivalTeam) ?? TeamCatalog.All.First(team => team.Tag != MyTeam)).Tag;
 
         PlayersPerSide = Math.Clamp(PlayersPerSide, MatchRules.MinPlayers, MatchRules.MaxPlayers);
         HalfSeconds = HalfOptions.Contains(HalfSeconds) ? HalfSeconds : (int)MatchRules.Default.HalfSeconds;

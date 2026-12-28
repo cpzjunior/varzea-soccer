@@ -91,8 +91,25 @@ public sealed class Match : IMatchView
     /// <summary>Time to charge a full shot.</summary>
     private const float ChargeSeconds = 0.75f;
 
+    /// <summary>Closer to the goal than this part of the pitch, only pointing backwards turns the aim assist off.</summary>
+    private const float AimAssistReach = 0.45f;
+
+    /// <summary>
+    /// How much the aim assist stretches the vertical part of the stick: a light tilt already means
+    /// the corner. Without it, almost every shot went to the hands of the goalkeeper.
+    /// </summary>
+    private const float CornerBoost = 2f;
+
     /// <summary>Above this charge the ball flies high: strong, but it may go over the bar.</summary>
     private const float SkyChargeLimit = 0.92f;
+
+    /// <summary>
+    /// From here to the limit the charge slows down to a fifth: a moment to let go of the strongest
+    /// good shot before it becomes a balloon.
+    /// </summary>
+    private const float SweetCharge = 0.88f;
+
+    private const float SweetPace = 0.2f;
 
     /// <summary>A loose ball faster than this knocks down whoever is in the way.</summary>
     private const float KnockdownSpeed = 640f;
@@ -475,7 +492,8 @@ public sealed class Match : IMatchView
         }
         else if (command.ShootHeld)
         {
-            player.Charge = MathF.Min(1f, player.Charge + deltaSeconds / ChargeSeconds);
+            var pace = player.Charge is > SweetCharge and < SkyChargeLimit ? SweetPace : 1f;
+            player.Charge = MathF.Min(1f, player.Charge + pace * deltaSeconds / ChargeSeconds);
         }
         else if (player.Charge > 0f)
         {
@@ -1029,10 +1047,12 @@ public sealed class Match : IMatchView
             return SafeNormalize(point - Ball.Position, aim);
         }
 
-        if (Vector2.Dot(aim, toGoal) > 0.3f)
+        // Next to the goal, a stick almost vertical means "the corner"; far from it, "out there".
+        var isNear = MathF.Abs(goal.X - Ball.Position.X) < Rules.Pitch.Width * AimAssistReach;
+        if (Vector2.Dot(aim, toGoal) > (isNear ? -0.35f : 0.3f))
         {
             // Aim assist: the vertical part of the stick chooses the corner.
-            var corner = command.Move.LengthSquared() > 0.02f ? aim.Y : 0f;
+            var corner = command.Move.LengthSquared() > 0.02f ? Math.Clamp(aim.Y * CornerBoost, -1f, 1f) : 0f;
             var target = goal + new Vector2(0f, corner * (Rules.Pitch.GoalWidth / 2f - Ball.Radius * 2f));
             return SafeNormalize(target - Ball.Position, aim);
         }

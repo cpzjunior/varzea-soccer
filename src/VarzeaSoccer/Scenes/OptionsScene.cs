@@ -52,7 +52,7 @@ public sealed class OptionsScene : Scene
             Services.SetTeamStrength,
             OnOffText);
 
-        _menu = new Menu { Top = 122f, Width = 780f, RowHeight = 40f, TextScale = 0.86f, OnBack = GoBack }
+        _menu = new Menu { Top = 116f, Width = 780f, RowHeight = 37.5f, TextScale = 0.86f, OnBack = GoBack }
             .Add(new ChoiceItem<Language>(
                 () => Text.Get("options.language"),
                 LanguageCatalog.All,
@@ -95,6 +95,7 @@ public sealed class OptionsScene : Scene
         // Nobody changes shirts in the middle of a match.
         if (returnTo is MainMenuScene)
         {
+            _menu.Add(new ButtonItem(() => Text.Get("options.favorites"), () => Services.Scenes.Switch(new FavoritesScene(Services, this))));
             _menu.Add(new ButtonItem(() => Text.Get("options.editTeams"), () => Services.Scenes.Switch(new TeamEditorScene(Services, this))));
         }
 

@@ -23,6 +23,11 @@ public sealed class ChampionshipSelectScene : Scene
         : base(services)
     {
         var save = services.Championship;
+        if (TeamCatalog.Find(services.Settings.FavoriteTeam ?? string.Empty) is { } favorite && Accepts(favorite))
+        {
+            save.Team = favorite.Tag;
+        }
+
         bool Accepts(Team team) => Championship.Of(save.Championship).Accepts(team);
 
         _championshipItem = new ChoiceItem<ChampionshipId>(
@@ -32,6 +37,11 @@ public sealed class ChampionshipSelectScene : Scene
             id => Change(() =>
             {
                 save.Championship = id;
+                if (TeamCatalog.Find(save.Team) is not { } team || !Accepts(team))
+                {
+                    save.Team = services.Settings.FavoriteTeam ?? save.Team;
+                }
+
                 save.FixTeam();
             }),
             id => Championship.Of(id).Name);

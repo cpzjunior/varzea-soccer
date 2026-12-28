@@ -53,9 +53,10 @@ smarcato. Un avversario sulla strada costa caro.
 
 ## Tiri, cross e colpi di testa
 
-- **Tiro:** tenere premuto il pulsante lo carica fino a 0,75 s. Oltre il 92% la palla sale troppo e di
-  solito passa sopra la traversa: la forza senza controllo ha un prezzo.
-- **Aiuto alla mira:** se il giocatore guarda la porta, la parte verticale della levetta sceglie l'angolo.
+- **Tiro:** tenere premuto il pulsante lo carica in circa 0,8 s. La carica rallenta verso la fine, e oltre
+  il 92% la palla sale troppo e di solito passa sopra la traversa: la forza senza controllo ha un prezzo.
+- **Aiuto alla mira:** vicino alla porta, la parte verticale della levetta sceglie l'angolo, e basta una
+  leggera inclinazione. Si spegne solo se il giocatore punta all'indietro.
 - **Cross:** prima viene il tempo di volo, tra 0,95 e 1,4 s. La velocità verso l'alto è
   `gravità × tempo ÷ 2`, che fa scendere la palla al momento giusto.
 - **Colpo di testa:** il pulsante apre una finestra di 0,32 s. Se la palla non arriva, il giocatore colpisce
@@ -116,6 +117,10 @@ Un `CpuProfile` contiene i numeri di un livello:
 
 `HumanSquad` usa lo stesso `CpuSquad` per i tuoi compagni e sostituisce solo il comando del giocatore che
 controlli.
+
+Senza palla, `HumanSquad` sceglie chi controlli in base alla distanza da dove la palla **sta andando**, e
+preferisce chi si trova tra lei e la tua porta. Ogni pressione passa al giocatore successivo. Il gioco cambia
+anche da solo quando il tuo cade, o quando un altro è molto più vicino, ma mai subito dopo una pressione.
 
 ## Forza
 

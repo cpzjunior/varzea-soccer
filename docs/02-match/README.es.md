@@ -54,9 +54,10 @@ cerca y sin marca. Un rival en el camino cuesta caro.
 
 ## Tiros, centros y cabezazos
 
-- **Tiro:** mantener el botón lo carga hasta 0,75 s. Por encima del 92%, la pelota sube demasiado y
-  suele pasar sobre el arco: la fuerza sin control tiene un precio.
-- **Ayuda de puntería:** si el jugador mira al arco, la parte vertical del stick elige el rincón.
+- **Tiro:** mantener el botón lo carga en unos 0,8 s. La carga se frena cerca del final, y por encima
+  del 92% la pelota sube demasiado y suele pasar sobre el arco: la fuerza sin control tiene un precio.
+- **Ayuda de puntería:** cerca del arco, la parte vertical del stick elige el rincón, y basta una
+  inclinación leve. Solo se apaga si el jugador apunta hacia atrás.
 - **Centro:** primero va el tiempo de vuelo, entre 0,95 y 1,4 s. La velocidad hacia arriba es
   `gravedad × tiempo ÷ 2`, que hace caer la pelota en el momento justo.
 - **Cabezazo:** el botón abre una ventana de 0,32 s. Si la pelota no llega, el jugador le pega al
@@ -120,6 +121,11 @@ poco.
 
 `HumanSquad` usa el mismo `CpuSquad` para tus compañeros y reemplaza solo el comando del jugador que
 controlas.
+
+Sin la pelota, `HumanSquad` elige a quién controlas por la distancia a donde la pelota **va a llegar**, y
+prefiere a quien está entre ella y tu arco. Cada pulsación pasa al jugador siguiente. El juego también
+cambia solo cuando el tuyo se cae, o cuando otro está mucho más cerca, pero nunca justo después de una
+pulsación.
 
 ## Fuerza
 

@@ -926,6 +926,56 @@ public class ChaosTests
     }
 
     [Theory]
+    [InlineData(0.35f, 0f, 0f)]
+    [InlineData(0.7f, 0f, 0f)]
+    [InlineData(1f, 1f, 110f)]
+    [InlineData(-0.7f, 0f, -110f)]
+    [InlineData(1f, 0.3f, 0f)]
+    public void Next_to_the_goal_a_tilted_stick_shoots_at_the_corner_and_not_out(float up, float forward, float offset)
+    {
+        var lab = new Lab();
+        var striker = lab.Start();
+        var pitch = lab.Match.Rules.Pitch;
+        var goal = pitch.GoalOf(Side.Right);
+        lab.Give(striker, goal + new Vector2(-240f, offset));
+        var stick = Vector2.Normalize(new Vector2(forward == 0f ? 0.9f : forward, up));
+        lab.Commands[striker] = new PlayerCommand(stick, ShootHeld: true);
+        lab.Run(0.2f);
+        lab.Commands[striker] = new PlayerCommand(stick);
+        lab.Run(Lab.Step);
+
+        var ball = lab.Match.Ball;
+        var y = ball.Position.Y + ball.Velocity.Y * (goal.X - ball.Position.X) / ball.Velocity.X;
+        Assert.True(pitch.IsInMouth(y, Ball.Radius));
+        Assert.True((y - goal.Y) * MathF.Sign(up) > pitch.GoalWidth * 0.2f, $"{y - goal.Y} is not a corner.");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void The_ambulance_is_pushed_from_behind_and_goes_forward(int seed)
+    {
+        var rules = MatchRules.Default with { Chaos = ChaosLevel.Serious };
+        var lab = new Lab(rules, new CpuSquad(CpuProfile.Regular, seed), new CpuSquad(CpuProfile.Regular, seed + 9));
+        lab.Start();
+        lab.Match.Chaos.Start(GagKind.Ambulance);
+        lab.Run(5f, () => lab.Match.Ambulance is { State: AmbulanceState.Broken });
+        var ambulance = lab.Match.Ambulance!;
+        var start = ambulance.Position;
+        var end = start;
+        lab.Run(15f, () =>
+        {
+            end = ambulance.State == AmbulanceState.Broken ? ambulance.Position : end;
+            return ambulance.State != AmbulanceState.Broken;
+        });
+
+        Assert.Equal(start.Y, end.Y);
+        Assert.True((end.X - start.X) * ambulance.Heading > 0f);
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]

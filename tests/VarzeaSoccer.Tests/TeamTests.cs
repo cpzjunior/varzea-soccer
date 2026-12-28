@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -100,6 +101,75 @@ public class SquadTests
 
         Assert.NotEqual(before, squad.Selected);
         Assert.False(squad.Selected!.IsKeeper);
+    }
+
+    [Fact]
+    public void Each_press_goes_to_another_player_until_everybody_had_a_turn()
+    {
+        var input = default(HumanInput);
+        var squad = new HumanSquad(() => input, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        lab.Start();
+        lab.Match.GiveBall(lab.Match.Team(Side.Right)[1]);
+        lab.Run(Lab.Step);
+
+        var turns = new List<Footballer> { squad.Selected! };
+        var outfield = lab.Match.Team(Side.Left).Count - 1;
+        for (var i = 1; i < outfield; i++)
+        {
+            input = default(HumanInput) with { PassPressed = true };
+            lab.Run(Lab.Step);
+            turns.Add(squad.Selected!);
+            input = default;
+            lab.Run(Lab.Step * 6f);
+        }
+
+        Assert.Equal(outfield, turns.Distinct().Count());
+    }
+
+    [Fact]
+    public void Control_leaves_a_player_on_the_ground()
+    {
+        var squad = new HumanSquad(() => default, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        lab.Start();
+        lab.Match.GiveBall(lab.Match.Team(Side.Right)[1]);
+        lab.Run(Lab.Step);
+        var fallen = squad.Selected!;
+        fallen.State = BodyState.Down;
+        fallen.StateSeconds = 1f;
+        lab.Run(Lab.Step);
+
+        Assert.NotEqual(fallen, squad.Selected);
+    }
+
+    [Fact]
+    public void Control_jumps_to_somebody_much_closer_but_never_right_after_the_button()
+    {
+        var input = default(HumanInput);
+        var squad = new HumanSquad(() => input, new CpuSquad(CpuProfile.Regular, 1));
+        var lab = new Lab(left: squad);
+        lab.Start();
+        var rival = lab.Match.Team(Side.Right)[1];
+        lab.Give(rival, new Vector2(700f, 260f));
+        lab.Run(Lab.Step);
+        input = default(HumanInput) with { PassPressed = true };
+        lab.Run(Lab.Step);
+        input = default;
+        var chosen = squad.Selected!;
+        var other = lab.Match.Team(Side.Left).First(player => !player.IsKeeper && player != chosen);
+        void Place()
+        {
+            chosen.Position = new Vector2(120f, 60f);
+            other.Position = new Vector2(600f, 260f);
+            rival.Position = new Vector2(700f, 260f);
+        }
+
+        Place();
+        lab.Run(0.5f, () => { Place(); return false; });
+        Assert.Equal(chosen, squad.Selected);
+        lab.Run(1.5f, () => { Place(); return squad.Selected != chosen; });
+        Assert.NotEqual(chosen, squad.Selected);
     }
 
     [Fact]

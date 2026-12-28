@@ -8,7 +8,7 @@ Varzea Soccer: Inglourious Ballers is a single-player slapstick arcade football 
 
 "Várzea" is the Portuguese word for the flat land beside a river that floods when it rains. Neighborhood football in Brazil grew up on such fields, so "futebol de várzea" means amateur football on dirt pitches. In Brazilian slang, "várzea" also means a situation where nobody is in charge. The title of the game is written without the accent.
 
-The game has a quick match, 23 championships, nine country careers with six stages and a story each, a chaos system that interrupts matches with gags, a team editor (limits in characters, from `Settings/TeamEdits.cs`: name 32, initials 3, description 130, narrator line 75, taunt 28), and sound effects and menu music synthesized in code instead of audio files. Teams are fictional parodies with no connection to real clubs.
+The game has a quick match, 23 championships, nine country careers with six stages and a story each, a chaos system that interrupts matches with gags, a team editor (limits in characters, from `Settings/TeamEdits.cs`: name 32, initials 3, description 130, narrator line 75, taunt 28), a favorite team and rival, and sound effects and menu music synthesized in code instead of audio files. Teams are fictional parodies with no connection to real clubs.
 
 ## Project Facts
 

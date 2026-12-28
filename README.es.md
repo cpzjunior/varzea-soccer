@@ -38,6 +38,7 @@ de amigos, domingo, asado y nadie responsable de nada.
 - **Editor de equipos:** cambia el nombre, las camisetas, la fuerza, la descripción, las frases del
   relator y las cargadas de cualquier equipo. Límites, en caracteres: nombre 32, sigla 3,
   descripción 130, frase del relator 75, cargada 28.
+- **Favoritos:** el equipo del corazón y su rival de siempre, ya elegidos al abrir un partido rápido.
 - **Opciones:** 5 idiomas (English, Português, Español, Italiano, Deutsch), volúmenes, pantalla
   completa, 4 temas de color e interruptores para los efectos de movimiento y las cargadas.
 - **Sin archivos de sonido:** los efectos y la música del menú se sintetizan en código.

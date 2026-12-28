@@ -54,10 +54,11 @@ the stick, close and unmarked. A rival on the way costs a lot.
 
 ## Shots, crosses and headers
 
-- **Shot:** holding the button charges it for up to 0.75 s. Above 92% it climbs too much and
-  usually goes over the bar: strength without control has a price.
-- **Aim assist:** if the player is looking at the goal, the vertical part of the stick chooses
-  the corner.
+- **Shot:** holding the button charges it in about 0.8 s. The charge slows down near the end, and
+  above 92% the ball climbs too much and usually goes over the bar: strength without control has a
+  price.
+- **Aim assist:** near the goal, the vertical part of the stick chooses the corner, and a light tilt
+  is enough. It is only off when the player points backwards.
 - **Cross:** the time of flight comes first, between 0.95 and 1.4 s. The upward speed is
   `gravity × time ÷ 2`, which brings the ball down at the right moment.
 - **Header:** the press opens a window of 0.32 s. If the ball does not come, the player heads
@@ -119,6 +120,10 @@ little.
 
 `HumanSquad` uses the same `CpuSquad` for your teammates, and replaces only the command of the
 player you control.
+
+Without the ball, `HumanSquad` chooses who you control by the distance to where the ball **is going**,
+and prefers whoever is between it and your goal. Each press goes to the next player. The game also
+changes by itself when yours falls, or when another one is much closer, but never right after a press.
 
 ## Strength
 

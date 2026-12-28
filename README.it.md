@@ -39,6 +39,7 @@ responsabile di niente.
 - **Editor delle squadre:** cambia nome, divise, forza, descrizione, frasi del cronista e sfottò di
   qualsiasi squadra. Limiti, in caratteri: nome 32, sigla 3, descrizione 130, frase del cronista 75,
   sfottò 28.
+- **Preferiti:** la squadra del cuore e il rivale di sempre, già scelti quando apri una partita veloce.
 - **Opzioni:** 5 lingue (English, Português, Español, Italiano, Deutsch), volumi, schermo
   intero, 4 temi di colore e interruttori per gli effetti di movimento e per gli sfottò.
 - **Nessun file audio:** effetti e musica del menu sono sintetizzati nel codice.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
@@ -19,9 +20,24 @@ public readonly record struct HumanInput(Vector2 Move, bool PassPressed, bool Sh
 /// </summary>
 public sealed class HumanSquad : ISquadController
 {
+    /// <summary>How far ahead the ball is read.</summary>
+    private const float LookAheadSeconds = 0.35f;
+
+    private const float WrongSideFactor = 0.5f;
+
+    /// <summary>The game only changes the player by itself for a gain this big.</summary>
+    private const float MuchCloser = 150f;
+
+    /// <summary>After the button, the game keeps its hands off for this long.</summary>
+    private const float ButtonRestSeconds = 1.2f;
+
+    private const float AutomaticRestSeconds = 0.8f;
+
     private readonly Func<HumanInput> _read;
     private readonly CpuSquad _mates;
+    private readonly List<Footballer> _visited = new();
     private Footballer? _lastCarrier;
+    private float _choiceRest;
     private bool _isHoldingToMark;
 
     /// <summary>Creates the team.</summary>
@@ -41,7 +57,7 @@ public sealed class HumanSquad : ISquadController
     {
         _mates.Decide(match, side, deltaSeconds, commands);
         var input = _read();
-        ChooseSelected(match, side, input);
+        ChooseSelected(match, side, input, deltaSeconds);
 
         if (Selected is not { } selected)
         {
@@ -88,30 +104,81 @@ public sealed class HumanSquad : ISquadController
     }
 
     /// <summary>
-    /// Follows the ball: the carrier, then whoever receives the pass. When the rivals take the
-    /// ball, it jumps once to the closest player; after that, only the pass button changes it.
+    /// Follows the ball: the carrier, then whoever receives the pass. Without the ball, the button
+    /// chooses; and the game helps when the player fell, or when another one is much closer.
     /// </summary>
-    private void ChooseSelected(IMatchView match, Side side, HumanInput input)
+    private void ChooseSelected(IMatchView match, Side side, HumanInput input, float deltaSeconds)
     {
+        _choiceRest -= deltaSeconds;
+        if (_choiceRest <= 0f)
+        {
+            _visited.Clear();
+        }
+
         var carrier = match.Carrier;
+        var wasStolen = carrier != _lastCarrier && carrier?.Side == side.Opponent();
+        _lastCarrier = carrier;
         if (carrier is { IsKeeper: false } && carrier.Side == side)
         {
-            Selected = carrier;
+            Follow(carrier);
         }
         else if (match.Receiver is { IsKeeper: false } receiver && receiver.Side == side)
         {
-            Selected = receiver;
+            Follow(receiver);
         }
-        else if (Selected is null || (carrier != _lastCarrier && carrier?.Side == side.Opponent()) || input.PassPressed)
+        else if (Selected is null)
         {
-            Selected = Closest(match, side, except: input.PassPressed ? Selected : null) ?? Selected;
+            Selected = Best(match, side);
         }
+        else if (input.PassPressed)
+        {
+            // Each press goes to the next one. Only after everybody had a turn does it start again.
+            _visited.Add(Selected);
+            var next = Best(match, side);
+            if (next is null)
+            {
+                _visited.Clear();
+                _visited.Add(Selected);
+                next = Best(match, side);
+            }
 
-        _lastCarrier = carrier;
+            Selected = next ?? Selected;
+            _choiceRest = ButtonRestSeconds;
+        }
+        else if (Selected.State == BodyState.Down)
+        {
+            Selected = Best(match, side) ?? Selected;
+        }
+        else if (_choiceRest <= 0f && !input.ShootHeld && Selected.CanPlay && carrier?.Side != side && Best(match, side) is { } better
+            && (wasStolen || Cost(match, Selected) - Cost(match, better) > MuchCloser))
+        {
+            Selected = better;
+            _choiceRest = AutomaticRestSeconds;
+        }
     }
 
-    /// <summary>Standing outfield player closest to the ball.</summary>
-    private static Footballer? Closest(IMatchView match, Side side, Footballer? except) => match.Team(side)
-        .Where(player => !player.IsKeeper && player.CanPlay && player != except)
-        .MinBy(player => Vector2.DistanceSquared(player.Position, match.Ball.Position));
+    /// <summary>The ball decided: the turns of the button start again.</summary>
+    private void Follow(Footballer player)
+    {
+        Selected = player;
+        _visited.Clear();
+        _choiceRest = 0f;
+    }
+
+    /// <summary>Standing outfield player in the best place to win the ball, among the ones that had no turn yet.</summary>
+    private Footballer? Best(IMatchView match, Side side) => match.Team(side)
+        .Where(player => !player.IsKeeper && player.CanPlay && !_visited.Contains(player))
+        .MinBy(player => Cost(match, player));
+
+    /// <summary>
+    /// Distance to where the ball is going, and not to where it is. Whoever is on the wrong side of
+    /// it, far from the goal to defend, pays more: they would only run behind.
+    /// </summary>
+    private static float Cost(IMatchView match, Footballer player)
+    {
+        var ball = match.Ball;
+        var target = match.Rules.Pitch.Clamp(ball.IsLofted ? ball.Landing : ball.Position + ball.Velocity * LookAheadSeconds, 0f);
+        var late = MathF.Max(0f, (player.Position.X - target.X) * player.Side.Attack());
+        return Vector2.Distance(player.Position, target) + late * WrongSideFactor;
+    }
 }

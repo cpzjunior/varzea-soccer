@@ -22,6 +22,11 @@ public sealed class CareerTeamScene : Scene
     public CareerTeamScene(GameServices services)
         : base(services)
     {
+        if (TeamCatalog.Find(services.Settings.FavoriteTeam ?? string.Empty) is { } favorite && CareerPath.Accepts(favorite))
+        {
+            _team = favorite.Tag;
+        }
+
         _menu = new Menu { Top = 144f, Width = 980f, RowHeight = 48f, TextScale = 0.85f, OnBack = GoBack, ConfirmGoesToStart = true }
             .Add(new ButtonItem(() => Text.Get("career.begin"), Begin));
         if (CareerPath.Countries.Count > 1)

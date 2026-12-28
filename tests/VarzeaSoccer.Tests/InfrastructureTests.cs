@@ -302,7 +302,7 @@ public class JsonFileStoreTests : IDisposable
         Directory.CreateDirectory(_directory);
         File.WriteAllText(
             FilePath("settings.json"),
-            """{ "Language": "klingon", "MasterVolume": 400, "SfxVolume": -3, "QuickMatch": { "PlayersPerSide": 99, "HalfSeconds": 1, "MyTeam": "???", "RivalTeam": "TAP" } }""");
+            """{ "Language": "klingon", "MasterVolume": 400, "SfxVolume": -3, "QuickMatch": { "PlayersPerSide": 99, "HalfSeconds": 1, "MyTeam": "???", "RivalTeam": "TAP" }, "FavoriteTeam": "PIN", "FavoriteRival": "???" }""");
 
         var settings = SettingsStore().Load();
 
@@ -311,7 +311,9 @@ public class JsonFileStoreTests : IDisposable
         Assert.Equal(0, settings.SfxVolume);
         Assert.Equal(7, settings.QuickMatch.PlayersPerSide);
         Assert.Equal(60, settings.QuickMatch.HalfSeconds);
-        Assert.NotEqual(settings.QuickMatch.MyTeam, settings.QuickMatch.RivalTeam);
+        Assert.Equal("TAP", settings.QuickMatch.RivalTeam);
+        Assert.Equal("PIN", settings.FavoriteTeam);
+        Assert.Null(settings.FavoriteRival);
     }
 }
 

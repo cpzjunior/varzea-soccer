@@ -34,12 +34,16 @@ public sealed class QuickMatchScene : Scene
     {
         _returnTo = returnTo;
         var quick = services.Settings.QuickMatch;
+
+        // The favorites always come back; what is chosen here is only for now.
+        quick.MyTeam = services.Settings.FavoriteTeam ?? quick.MyTeam;
+        quick.RivalTeam = services.Settings.FavoriteRival ?? quick.RivalTeam;
         _about = quick.MyTeam;
 
-        _mineItem = new TeamItem(() => Text.Get("quick.myTeam"), () => quick.MyTeam, team => team.Tag != quick.RivalTeam, v => Change(() => quick.MyTeam = v));
-        _rivalItem = new TeamItem(() => Text.Get("quick.rivalTeam"), () => quick.RivalTeam, team => team.Tag != quick.MyTeam, v => Change(() => quick.RivalTeam = v));
-        var mineCountryItem = new CountryItem(() => Text.Get("quick.myCountry"), CountryName, () => quick.MyTeam, team => team.Tag != quick.RivalTeam, v => Change(() => quick.MyTeam = v));
-        _rivalCountryItem = new CountryItem(() => Text.Get("quick.rivalCountry"), CountryName, () => quick.RivalTeam, team => team.Tag != quick.MyTeam, v => Change(() => quick.RivalTeam = v));
+        _mineItem = new TeamItem(() => Text.Get("quick.myTeam"), () => quick.MyTeam, AnyTeam, v => Change(() => quick.MyTeam = v));
+        _rivalItem = new TeamItem(() => Text.Get("quick.rivalTeam"), () => quick.RivalTeam, AnyTeam, v => Change(() => quick.RivalTeam = v));
+        var mineCountryItem = new CountryItem(() => Text.Get("quick.myCountry"), CountryName, () => quick.MyTeam, AnyTeam, v => Change(() => quick.MyTeam = v));
+        _rivalCountryItem = new CountryItem(() => Text.Get("quick.rivalCountry"), CountryName, () => quick.RivalTeam, AnyTeam, v => Change(() => quick.RivalTeam = v));
         _homeItem = Choice("quick.ground", HomeOrAway, () => quick.AtHome, v => quick.AtHome = v, v => Text.Get(v ? "quick.home" : "quick.away"));
         _pitchItem = Choice("quick.pitch", Enum.GetValues<PitchId>(), () => quick.Ground, v => quick.Ground = v, v => Text.Get($"pitch.{v}"));
         _chaosItem = Choice("quick.chaos", Enum.GetValues<ChaosLevel>(), () => quick.Chaos, v => quick.Chaos = v, v => Text.Get($"chaos.{v}"));
@@ -108,6 +112,9 @@ public sealed class QuickMatchScene : Scene
     /// <summary>Shortcut for a row that saves after every change.</summary>
     private ChoiceItem<T> Choice<T>(string labelKey, T[] options, Func<T> get, Action<T> set, Func<T, string> format) =>
         new(() => Text.Get(labelKey), options, get, value => Change(() => set(value)), format);
+
+    /// <summary>Every team may play, even against itself: one of them wears the second kit.</summary>
+    private static bool AnyTeam(Team team) => true;
 
     /// <summary>Applies a change and saves.</summary>
     private void Change(Action apply)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using VarzeaSoccer.Core.Teams;
 
 namespace VarzeaSoccer.Settings;
 
@@ -56,6 +57,12 @@ public sealed class GameSettings
     /// <summary>True if some teams are better than others; false makes everybody average.</summary>
     public bool TeamStrength { get; set; } = true;
 
+    /// <summary>Tag of the team that every setup screen starts with, or null.</summary>
+    public string? FavoriteTeam { get; set; }
+
+    /// <summary>Tag of the rival that the quick match starts with, or null.</summary>
+    public string? FavoriteRival { get; set; }
+
     /// <summary>Last choices made on the quick match screen.</summary>
     public QuickMatchSettings QuickMatch { get; set; } = new();
 
@@ -73,6 +80,8 @@ public sealed class GameSettings
             Language = null;
         }
 
+        FavoriteTeam = TeamCatalog.Find(FavoriteTeam ?? string.Empty)?.Tag;
+        FavoriteRival = TeamCatalog.Find(FavoriteRival ?? string.Empty)?.Tag;
         QuickMatch ??= new QuickMatchSettings();
         QuickMatch.Sanitize();
     }

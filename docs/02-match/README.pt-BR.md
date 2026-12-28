@@ -55,9 +55,10 @@ e livre. Um adversário no caminho custa caro.
 
 ## Chutes, cruzamentos e cabeceios
 
-- **Chute:** segurar o botão carrega por até 0,75 s. Acima de 92%, a bola sobe demais e costuma
-  passar por cima do gol: força sem controle tem preço.
-- **Ajuda na mira:** se o jogador olha para o gol, a parte vertical do direcional escolhe o canto.
+- **Chute:** segurar o botão carrega em cerca de 0,8 s. A carga fica mais lenta perto do fim e, acima de
+  92%, a bola sobe demais e costuma passar por cima do gol: força sem controle tem preço.
+- **Ajuda na mira:** perto do gol, a parte vertical do direcional escolhe o canto, e uma inclinação leve
+  basta. Ela só desliga se o jogador aponta para trás.
 - **Cruzamento:** o tempo de voo vem primeiro, entre 0,95 e 1,4 s. A velocidade para cima é
   `gravidade × tempo ÷ 2`, que faz a bola cair na hora certa.
 - **Cabeceio:** o botão abre uma janela de 0,32 s. Se a bola não vem, o jogador cabeceia o vento
@@ -119,6 +120,10 @@ poucos.
 
 O `HumanSquad` usa o mesmo `CpuSquad` para os seus companheiros e troca só o comando do jogador que
 você controla.
+
+Sem a bola, o `HumanSquad` escolhe quem você controla pela distância até onde a bola **vai chegar**, e
+prefere quem está entre ela e o seu gol. Cada aperto passa para o próximo jogador. O jogo também troca
+sozinho quando o seu cai, ou quando outro está bem mais perto, mas nunca logo depois de um aperto.
 
 ## Força
 
