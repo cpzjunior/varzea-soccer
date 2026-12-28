@@ -50,6 +50,9 @@ public sealed class GameSettings
     /// <summary>Screen shake and dust. Some players find motion effects uncomfortable.</summary>
     public bool VisualEffects { get; set; } = true;
 
+    /// <summary>What the fans write about the other team.</summary>
+    public bool Taunts { get; set; } = true;
+
     /// <summary>Last choices made on the quick match screen.</summary>
     public QuickMatchSettings QuickMatch { get; set; } = new();
 

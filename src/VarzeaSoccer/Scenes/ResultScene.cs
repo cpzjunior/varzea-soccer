@@ -78,7 +78,7 @@ public sealed class ResultScene : Scene
     {
         Services.Backdrop.Draw(renderer);
         renderer.DrawText(renderer.TitleFont, Text.Get($"result.{_outcome}"), new Vector2(640f, 40f), renderer.Theme.Accent, TextAlign.Center);
-        renderer.DrawTextCentered(renderer.UiFont, $"{_mine.Tag}  {_result.Left} x {_result.Right}  {_rival.Tag}", new Vector2(640f, 160f), renderer.Theme.Text, 1.7f);
+        renderer.DrawTextCentered(renderer.UiFont, $"{_mine.Initials}  {_result.Left} x {_result.Right}  {_rival.Initials}", new Vector2(640f, 160f), renderer.Theme.Text, 1.7f);
         if (_detail is not null)
         {
             renderer.DrawTextCentered(renderer.UiFont, _detail, new Vector2(640f, 198f), renderer.Theme.Accent, 0.72f);

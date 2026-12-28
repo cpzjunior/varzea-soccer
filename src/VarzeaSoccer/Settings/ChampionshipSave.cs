@@ -27,7 +27,7 @@ public sealed class ChampionshipSave
     /// <summary>Brings everything back into a valid state.</summary>
     public void Sanitize()
     {
-        Championship = Enum.IsDefined(Championship) && Championship != ChampionshipId.Churrasco ? Championship : ChampionshipId.CopaBrasil;
+        Championship = Enum.IsDefined(Championship) && !Core.Championships.Championship.Of(Championship).IsCareerOnly ? Championship : ChampionshipId.CopaBrasil;
         Match ??= new QuickMatchSettings();
         Match.Sanitize();
         FixTeam();

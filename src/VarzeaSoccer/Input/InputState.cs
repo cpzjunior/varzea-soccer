@@ -21,6 +21,12 @@ public sealed class InputState
     private const int MouseSilenceFrames = 30;
 
     private readonly Queue<char> _pendingCharacters = new();
+    private const int RepeatDelayFrames = 24;
+
+    private static readonly Keys[] RepeatingKeys = { Keys.Back, Keys.Delete, Keys.Left, Keys.Right, Keys.Up, Keys.Down };
+
+    private readonly Dictionary<Keys, int> _framesHeld = new();
+
     private readonly List<char> _typedCharacters = new();
     private KeyboardState _keyboard;
     private KeyboardState _previousKeyboard;
@@ -92,7 +98,7 @@ public sealed class InputState
     public bool Pause => Pressed(Keys.Escape) || Pressed(Keys.P) || Pressed(Buttons.Start);
 
     /// <summary>Erase the last typed character.</summary>
-    public bool Erase => Pressed(Keys.Back);
+    public bool Erase => Repeats(Keys.Back);
 
     /// <summary>Debug only: win the current match (F9).</summary>
     public bool DebugForceWin => Pressed(Keys.F9);
@@ -152,6 +158,10 @@ public sealed class InputState
         }
 
         _pendingCharacters.Clear();
+        foreach (var key in RepeatingKeys)
+        {
+            _framesHeld[key] = _keyboard.IsKeyDown(key) ? _framesHeld.GetValueOrDefault(key) + 1 : 0;
+        }
 
         // The "back" of a phone arrives as a gamepad button, but there is no gamepad.
         var padUsed = _pad.DPad != default || (_pad.Buttons != default && !_pad.IsButtonDown(Buttons.Back));
@@ -213,6 +223,17 @@ public sealed class InputState
 
         _mouse = raw;
         UsingTouch &= !changed;
+    }
+
+    /// <summary>
+    /// For editing texts: true when the key goes down and, if it is held, again and again. Only
+    /// for the keys that move the cursor or erase.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    public bool Repeats(Keys key)
+    {
+        var frames = _framesHeld.GetValueOrDefault(key);
+        return frames == 1 || (frames > RepeatDelayFrames && frames % 2 == 0);
     }
 
     /// <summary>True while a key is held.</summary>

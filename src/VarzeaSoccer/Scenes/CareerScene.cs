@@ -178,7 +178,7 @@ public sealed class CareerScene : Scene
         if (!_career.SeenChapters.Contains(stage.Id))
         {
             _career.SeenChapters.Add(stage.Id);
-            next = new ChapterScene(Services, stage.Id.ToString(), _stages.TakeWhile(other => other != stage).Count() + 1, _team.Name, next);
+            next = new ChapterScene(Services, $"{_team.Country}.{stage.Id}", _stages.TakeWhile(other => other != stage).Count() + 1, _team.Name, next);
         }
 
         Services.SaveCareer();
@@ -263,7 +263,7 @@ public sealed class CareerScene : Scene
             Career.HasSeenEnding |= deservesEnding;
             services.SaveCareer();
             var next = new CareerScene(services);
-            return deservesEnding ? new ChapterScene(services, "End", 0, team.Name, next) : next;
+            return deservesEnding ? new ChapterScene(services, $"{team.Country}.End", 0, team.Name, next) : next;
         }
     }
 }

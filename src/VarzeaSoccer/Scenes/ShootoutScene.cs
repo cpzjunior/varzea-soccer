@@ -307,7 +307,7 @@ public sealed class ShootoutScene : Scene
             var kit = side == Side.Left ? _myKit : _rivalKit;
             var y = 14f + (int)side * 38f;
             renderer.FillRect(left + 6f, y, 90f, 34f, KitPaint.Of(kit));
-            renderer.DrawTextCentered(renderer.UiFont, team.Tag, new Vector2(left + 51f, y + 17f), KitPaint.TextOver(kit), 0.8f);
+            renderer.DrawTextCentered(renderer.UiFont, team.Initials, new Vector2(left + 51f, y + 17f), KitPaint.TextOver(kit), 0.8f);
             var kicks = _shootout.KicksOf(side);
 
             // The last one is only known when the ball arrives.

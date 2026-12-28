@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using VarzeaSoccer.Core.Championships;
 using VarzeaSoccer.Core.Teams;
 
@@ -22,15 +21,10 @@ public static class CareerPath
 {
     private static readonly Dictionary<string, CareerStage[]> Paths = new()
     {
-        ["BR"] = new CareerStage[]
-        {
-            new(ChampionshipId.Churrasco, 0, 1, 0f),
-            new(ChampionshipId.CopaBrasil, 50, 2, 0.5f),
-            new(ChampionshipId.Brasileiro, 150, 2, 0.9f),
-            new(ChampionshipId.Americas, 400, 3, 1.3f),
-            new(ChampionshipId.LiberaDores, 800, 4, 1.6f),
-            new(ChampionshipId.Mundial, 1100, 6, 2f, NeedsInvitation: true),
-        },
+        ["BR"] = Path(ChampionshipId.Churrasco, ChampionshipId.CopaBrasil, ChampionshipId.Brasileiro, ChampionshipId.Americas, ChampionshipId.LiberaDores),
+        ["AR"] = Path(ChampionshipId.Asado, ChampionshipId.CopaArgentina, ChampionshipId.Argentino, ChampionshipId.Americas, ChampionshipId.LiberaDores),
+        ["IT"] = Path(ChampionshipId.Grigliata, ChampionshipId.CoppaCampetto, ChampionshipId.CampionatoCampetto, ChampionshipId.Europa, ChampionshipId.Campinhos),
+        ["EN"] = Path(ChampionshipId.SundayRoast, ChampionshipId.MuddyPitch, ChampionshipId.SundayLeague, ChampionshipId.Europa, ChampionshipId.Campinhos),
     };
 
     /// <summary>Countries whose teams may have a career.</summary>
@@ -44,6 +38,19 @@ public static class CareerPath
     /// <param name="team">The team.</param>
     public static bool Accepts(Team team) => Of(team.Country).Count > 0;
 
-    /// <summary>Every championship used by some path.</summary>
-    public static IEnumerable<ChampionshipId> Championships => Paths.Values.SelectMany(path => path).Select(stage => stage.Id).Distinct();
+    /// <summary>The same ladder everywhere: three steps at home, two in the continent, and the world.</summary>
+    /// <param name="first">Where it begins, with 8 teams.</param>
+    /// <param name="cup">National cup.</param>
+    /// <param name="league">National league.</param>
+    /// <param name="continentalCup">Cup of the continent.</param>
+    /// <param name="continentalLeague">The one whose champion is invited to the last stage.</param>
+    private static CareerStage[] Path(ChampionshipId first, ChampionshipId cup, ChampionshipId league, ChampionshipId continentalCup, ChampionshipId continentalLeague) => new CareerStage[]
+    {
+        new(first, 0, 1, 0f),
+        new(cup, 50, 2, 0.5f),
+        new(league, 150, 2, 0.9f),
+        new(continentalCup, 400, 3, 1.3f),
+        new(continentalLeague, 800, 4, 1.6f),
+        new(ChampionshipId.Mundial, 1100, 6, 2f, NeedsInvitation: true),
+    };
 }

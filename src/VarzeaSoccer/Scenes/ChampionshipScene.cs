@@ -347,7 +347,7 @@ public sealed class ChampionshipScene : Scene
             var place = _run.Groups.Count == 1
                 ? Text.Format("champ.place", _run.TableOf(0).Select(row => row.Tag).ToList().IndexOf(_run.MyTeam) + 1)
                 : Text.Format("champ.fellAt", Text.Get($"champ.stage.{_run.MyLastStage()}"));
-            renderer.DrawText(renderer.UiFont, $"{mine.Tag}  ·  {place}", new Vector2(center, Top + 198f), theme.TextDim, TextAlign.Center, 0.62f);
+            renderer.DrawText(renderer.UiFont, $"{mine.Initials}  ·  {place}", new Vector2(center, Top + 198f), theme.TextDim, TextAlign.Center, 0.62f);
         }
 
         renderer.DrawWrapped(renderer.UiFont, Text.Format($"champ.{(IsMine ? "won" : "lost")}.{_line}", mine.Name, champion.Name), center, Top + 244f, LeftWidth, theme.Text, 0.62f);
@@ -448,8 +448,8 @@ public sealed class ChampionshipScene : Scene
         var winner = fixture.Winner();
         Color Paint(string tag) => winner is not null && winner != tag ? theme.TextDim * 0.75f : ColorOf(renderer, tag);
         var top = y - 16f * scale;
-        renderer.DrawText(renderer.UiFont, fixture.Home, new Vector2(x + 8f, top), Paint(fixture.Home), TextAlign.Left, scale);
-        renderer.DrawText(renderer.UiFont, fixture.Away, new Vector2(x + width - 8f, top), Paint(fixture.Away), TextAlign.Right, scale);
+        renderer.DrawText(renderer.UiFont, TeamCatalog.Find(fixture.Home)!.Initials, new Vector2(x + 8f, top), Paint(fixture.Home), TextAlign.Left, scale);
+        renderer.DrawText(renderer.UiFont, TeamCatalog.Find(fixture.Away)!.Initials, new Vector2(x + width - 8f, top), Paint(fixture.Away), TextAlign.Right, scale);
         renderer.DrawText(renderer.UiFont, ShortScore(fixture), new Vector2(x + width / 2f, top), theme.Text, TextAlign.Center, scale);
     }
 

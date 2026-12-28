@@ -27,7 +27,7 @@ public sealed class ChampionshipSelectScene : Scene
 
         _championshipItem = new ChoiceItem<ChampionshipId>(
             () => Text.Get("champ.championship"),
-            Championship.All.Select(championship => championship.Id).Where(id => id != ChampionshipId.Churrasco).ToArray(),
+            Championship.All.Where(championship => !championship.IsCareerOnly).Select(championship => championship.Id).ToArray(),
             () => save.Championship,
             id => Change(() =>
             {

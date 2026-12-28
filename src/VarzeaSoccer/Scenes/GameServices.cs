@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using VarzeaSoccer.Audio;
+using VarzeaSoccer.Core.Teams;
 using VarzeaSoccer.Input;
 using VarzeaSoccer.Localization;
 using VarzeaSoccer.Platform;
@@ -20,6 +21,7 @@ public sealed class GameServices
     private readonly JsonFileStore<GameSettings> _settingsStore;
     private readonly JsonFileStore<ChampionshipSave> _championshipStore;
     private readonly JsonFileStore<CareerSave> _careerStore;
+    private readonly JsonFileStore<TeamEdits> _teamEditsStore;
 
     /// <summary>Wires the services together.</summary>
     /// <param name="game">The MonoGame game (window, fullscreen, exit).</param>
@@ -28,6 +30,7 @@ public sealed class GameServices
     /// <param name="settingsStore">Persists the settings.</param>
     /// <param name="championshipStore">Persists the championship in progress.</param>
     /// <param name="careerStore">Persists the career.</param>
+    /// <param name="teamEditsStore">Persists the changes to the teams.</param>
     /// <param name="localizer">Translations.</param>
     /// <param name="audio">Sound effects.</param>
     /// <param name="music">Menu music.</param>
@@ -41,6 +44,7 @@ public sealed class GameServices
         JsonFileStore<GameSettings> settingsStore,
         JsonFileStore<ChampionshipSave> championshipStore,
         JsonFileStore<CareerSave> careerStore,
+        JsonFileStore<TeamEdits> teamEditsStore,
         Localizer localizer,
         AudioService audio,
         MusicService music,
@@ -55,6 +59,8 @@ public sealed class GameServices
         Championship = championshipStore.Load();
         _careerStore = careerStore;
         Career = careerStore.Load();
+        _teamEditsStore = teamEditsStore;
+        TeamEdits = teamEditsStore.Load();
         Settings = settings;
         Localizer = localizer;
         Audio = audio;
@@ -63,6 +69,7 @@ public sealed class GameServices
         Input = input;
         Scenes = scenes;
         Backdrop = new Backdrop();
+        UseTeamEdits();
     }
 
     /// <summary>What this system can do.</summary>
@@ -76,6 +83,9 @@ public sealed class GameServices
 
     /// <summary>The career.</summary>
     public CareerSave Career { get; }
+
+    /// <summary>What the player changed in the teams.</summary>
+    public TeamEdits TeamEdits { get; }
 
     /// <summary>Translations.</summary>
     public Localizer Localizer { get; }
@@ -166,9 +176,31 @@ public sealed class GameServices
     /// <summary>Saves the career.</summary>
     public void SaveCareer() => _careerStore.Save(Career);
 
+    /// <summary>Uses the changes to the teams from now on, and saves them.</summary>
+    public void ApplyTeamEdits()
+    {
+        UseTeamEdits();
+        _teamEditsStore.Save(TeamEdits);
+    }
+
+    /// <summary>Turns the banners of the fans on or off and saves it.</summary>
+    /// <param name="enabled">True to show them.</param>
+    public void SetTaunts(bool enabled)
+    {
+        Settings.Taunts = enabled;
+        SaveSettings();
+    }
+
     /// <summary>Shows or hides the mouse cursor.</summary>
     /// <param name="visible">True to show it.</param>
     public void SetMouseVisible(bool visible) => _game.IsMouseVisible = visible;
+
+    /// <summary>Gives the changes to whoever shows the teams.</summary>
+    private void UseTeamEdits()
+    {
+        TeamCatalog.Replace(TeamEdits.EditedTeams());
+        Localizer.Overrides = TeamEdits.Texts();
+    }
 
     /// <summary>Closes the game.</summary>
     public void Quit() => Platform.Quit(_game);

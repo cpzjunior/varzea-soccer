@@ -104,7 +104,7 @@ public static class TeamCard
     {
         DrawShirt(renderer, new Vector2(176f, 566f), team.FirstKit);
         DrawShirt(renderer, new Vector2(246f, 566f), team.SecondKit);
-        renderer.DrawText(renderer.UiFont, $"{team.Tag}  ·  {text.Get($"country.{team.Country}")}", new Vector2(718f, 504f), renderer.Theme.Accent, TextAlign.Center, 0.72f);
+        renderer.DrawText(renderer.UiFont, $"{team.Initials}  ·  {text.Get($"country.{team.Country}")}", new Vector2(718f, 504f), renderer.Theme.Accent, TextAlign.Center, 0.72f);
         renderer.DrawWrapped(renderer.UiFont, text.Get($"team.{team.Tag}.about"), 718f, 536f, 850f, renderer.Theme.Text, 0.58f);
     }
 

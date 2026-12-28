@@ -1043,6 +1043,22 @@ public class ChaosTests
     }
 
     [Fact]
+    public void Without_taunts_the_drone_never_comes()
+    {
+        var lab = new Lab(MatchRules.Default with { Chaos = ChaosLevel.EndTimes, HalfSeconds = 600f });
+        lab.Start();
+        lab.Match.Chaos.Start(GagKind.Drone);
+        Assert.NotNull(lab.Match.Chaos.Drone);
+
+        lab.Match.Chaos.AllowsDrone = false;
+        Assert.Null(lab.Match.Chaos.Drone);
+        lab.Gags.Clear();
+        lab.Run(500f);
+        Assert.NotEmpty(lab.Gags);
+        Assert.DoesNotContain(lab.Gags, gag => gag.Gag == GagKind.Drone);
+    }
+
+    [Fact]
     public void A_high_ball_brings_the_drone_down()
     {
         var lab = new Lab();

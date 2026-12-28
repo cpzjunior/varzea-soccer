@@ -230,6 +230,9 @@ public sealed class Narrator
         _teams = teams;
     }
 
+    /// <summary>Lines that may be said about a team: some are lost when the player renames it.</summary>
+    public Func<string, IReadOnlyList<int>> LinesOfTeam { get; init; } = _ => Enumerable.Range(0, LinesPerTeam).ToArray();
+
     /// <summary>Key of the current line, or null.</summary>
     public string? Key { get; private set; }
 
@@ -297,10 +300,10 @@ public sealed class Narrator
 
         // Small talk alternates between life in general and the two teams.
         _smallTalk++;
-        if (_smallTalk % 2 == 0 && _teams.Count > 0)
+        var tag = _smallTalk % 2 == 0 && _teams.Count > 0 ? _teams[_smallTalk / 2 % _teams.Count] : null;
+        if (tag is not null && LinesOfTeam(tag) is { Count: > 0 } lines)
         {
-            var tag = _teams[_smallTalk / 2 % _teams.Count];
-            Show($"say.team.{tag}.{_deck.Draw(tag, LinesPerTeam)}", 0, string.Empty);
+            Show($"say.team.{tag}.{lines[_deck.Draw($"{tag}{lines.Count}", lines.Count)]}", 0, string.Empty);
         }
         else
         {

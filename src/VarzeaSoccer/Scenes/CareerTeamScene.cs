@@ -22,7 +22,7 @@ public sealed class CareerTeamScene : Scene
     public CareerTeamScene(GameServices services)
         : base(services)
     {
-        _menu = new Menu { Top = 170f, Width = 980f, RowHeight = 48f, TextScale = 0.85f, OnBack = GoBack }
+        _menu = new Menu { Top = 144f, Width = 980f, RowHeight = 48f, TextScale = 0.85f, OnBack = GoBack }
             .Add(new ButtonItem(() => Text.Get("career.begin"), Begin));
         if (CareerPath.Countries.Count > 1)
         {
@@ -65,7 +65,7 @@ public sealed class CareerTeamScene : Scene
         _menu.Draw(renderer);
         renderer.FillRect(110f, 494f, 1060f, 150f, renderer.Theme.Panel * 0.94f);
         TeamCard.Draw(renderer, Text, TeamCatalog.Find(_team)!);
-        renderer.DrawTextCentered(renderer.UiFont, Text.Get("career.onlyBrazil"), new(640f, 466f), renderer.Theme.TextDim, 0.6f);
+        renderer.DrawTextCentered(renderer.UiFont, Text.Get("career.countries"), new(640f, 466f), renderer.Theme.TextDim, 0.6f);
         ScreenDrawing.DrawFooter(renderer, Services.Hint("menu.hint"));
     }
 

@@ -77,7 +77,7 @@ public sealed class MatchScene : Scene
         : base(services)
     {
         _setup = setup;
-        _narrator = new Narrator(LineDeck.Shared, setup.Mine.Tag, setup.Rival.Tag);
+        _narrator = new Narrator(LineDeck.Shared, setup.Mine.Tag, setup.Rival.Tag) { LinesOfTeam = services.TeamEdits.LinesOf };
         var seed = GameServices.NewSeed();
         _human = new HumanSquad(ReadControls, new CpuSquad(setup.Mates, seed + 1));
         _match = new Match(setup.Rules, _human, new CpuSquad(setup.RivalProfile, seed + 2), _events, seed);
@@ -116,6 +116,8 @@ public sealed class MatchScene : Scene
     /// <inheritdoc />
     public override void Enter()
     {
+        // Also after a visit to the options in the middle of the match.
+        _match.Chaos.AllowsDrone = Services.Settings.Taunts;
         _effects.Enabled = Services.Settings.VisualEffects;
         _effects.RocketLaunched = x => PlayAt(SoundCue.Rocket, x, Random.Shared.NextSingle() * 0.5f - 0.2f);
         _effects.Exploded = x => PlayAt(SoundCue.Bang, x, Random.Shared.NextSingle() * 1.2f - 0.6f);
@@ -273,7 +275,7 @@ public sealed class MatchScene : Scene
         const float openSeconds = 0.35f;
         const float totalSeconds = 3f;
         var amount = MathF.Min(1f, MathF.Min(_fanBannerAge - 0.3f, totalSeconds - _fanBannerAge) / openSeconds);
-        if (amount > 0f)
+        if (amount > 0f && Services.Settings.Taunts)
         {
             var kit = _bannerSide == Side.Left ? _leftKit : _rightKit;
             _view.DrawFanBanner(renderer, _bannerSide == Side.Left, Text.Get(_bannerTaunt), KitPaint.Of(kit), KitPaint.TextOver(kit), amount, _seconds);
@@ -429,8 +431,8 @@ public sealed class MatchScene : Scene
     {
         const float top = 8f;
         renderer.FillRect(414f, top, 452f, 52f, new Color(20, 22, 28));
-        DrawTag(renderer, _setup.Mine.Tag, _leftKit, 418f, top + 4f);
-        DrawTag(renderer, _setup.Rival.Tag, _rightKit, 752f, top + 4f);
+        DrawTag(renderer, _setup.Mine.Initials, _leftKit, 418f, top + 4f);
+        DrawTag(renderer, _setup.Rival.Initials, _rightKit, 752f, top + 4f);
         renderer.DrawTextCentered(renderer.UiFont, $"{_match.LeftGoals}", new Vector2(557f, top + 26f), Color.White, 1.4f);
         renderer.DrawTextCentered(renderer.UiFont, $"{_match.RightGoals}", new Vector2(723f, top + 26f), Color.White, 1.4f);
 
@@ -470,7 +472,7 @@ public sealed class MatchScene : Scene
         if (!_hasPlayed && _match.Phase == MatchPhase.Kickoff)
         {
             renderer.FillRect(150f, 296f, 980f, 158f, Color.Black * 0.72f);
-            renderer.DrawTextCentered(renderer.UiFont, $"{_setup.Mine.Tag} x {_setup.Rival.Tag}", new Vector2(640f, 326f), new Color(255, 214, 90), 1.3f);
+            renderer.DrawTextCentered(renderer.UiFont, $"{_setup.Mine.Initials} x {_setup.Rival.Initials}", new Vector2(640f, 326f), new Color(255, 214, 90), 1.3f);
             renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line1"), new Vector2(640f, 366f), Color.White, 0.68f);
             renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line2"), new Vector2(640f, 396f), Color.White, 0.68f);
             renderer.DrawTextCentered(renderer.UiFont, Text.Get("controls.line3"), new Vector2(640f, 426f), new Color(255, 214, 90), 0.68f);

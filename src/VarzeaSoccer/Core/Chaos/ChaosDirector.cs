@@ -92,6 +92,7 @@ public sealed class ChaosDirector
     private float _substituteLeft;
     private bool _bootIsLoose;
     private bool _hasInvaded;
+    private bool _allowsDrone = true;
     private float _catMoment = float.PositiveInfinity;
     private GagKind? _announced;
     private GagKind? _lastBig;
@@ -140,6 +141,17 @@ public sealed class ChaosDirector
 
     /// <summary>The drone, or null.</summary>
     public Drone? Drone { get; private set; }
+
+    /// <summary>False if nobody wants the banner of the drone: then it does not come, or leaves.</summary>
+    public bool AllowsDrone
+    {
+        get => _allowsDrone;
+        set
+        {
+            _allowsDrone = value;
+            Drone = value ? Drone : null;
+        }
+    }
 
     /// <summary>The bees, or null.</summary>
     public Swarm? Swarm { get; private set; }
@@ -466,7 +478,7 @@ public sealed class ChaosDirector
             .Where(gag => gag != GagKind.DogThief || Dog is null)
             .Where(gag => gag != GagKind.IceCream || Seller is null)
             .Where(gag => gag != GagKind.Laser || Laser is null)
-            .Where(gag => gag != GagKind.Drone || Drone is null)
+            .Where(gag => gag != GagKind.Drone || (Drone is null && AllowsDrone))
             .Where(gag => gag != GagKind.Shortcut || Walker is null)
             .Where(gag => gag != GagKind.Cat || CanReleaseCat())
             .Where(gag => gag != GagKind.FlyingBoot || !_bootIsLoose)

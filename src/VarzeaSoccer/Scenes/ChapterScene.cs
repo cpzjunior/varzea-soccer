@@ -21,7 +21,7 @@ public sealed class ChapterScene : Scene
 
     /// <summary>Creates the page.</summary>
     /// <param name="services">Shared game services.</param>
-    /// <param name="chapter">Last part of the keys: <c>chapter.X.title</c> and <c>chapter.X.text</c>.</param>
+    /// <param name="chapter">Middle of the keys, with the country: <c>chapter.BR.Mundial.title</c> and <c>.text</c>.</param>
     /// <param name="number">Number of the chapter, or 0 for the end.</param>
     /// <param name="team">Name of the player's team.</param>
     /// <param name="next">Screen that comes after it.</param>

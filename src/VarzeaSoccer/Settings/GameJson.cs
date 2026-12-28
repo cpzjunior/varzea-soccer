@@ -15,6 +15,7 @@ namespace VarzeaSoccer.Settings;
 [JsonSerializable(typeof(SpriteFile))]
 [JsonSerializable(typeof(ChampionshipSave))]
 [JsonSerializable(typeof(CareerSave))]
+[JsonSerializable(typeof(TeamEdits))]
 internal sealed partial class GameJson : JsonSerializerContext
 {
 }

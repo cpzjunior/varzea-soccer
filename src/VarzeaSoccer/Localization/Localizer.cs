@@ -30,15 +30,18 @@ public sealed class Localizer
     /// <summary>Culture of the current language, used to format numbers.</summary>
     public CultureInfo Culture => CultureInfo.GetCultureInfo(Current.Code);
 
+    /// <summary>Texts that replace the ones of every language: what the player wrote in the team editor.</summary>
+    public IReadOnlyDictionary<string, string> Overrides { get; set; } = new Dictionary<string, string>();
+
     /// <summary>Switches the language; the next frame is already drawn in it.</summary>
     /// <param name="languageCode">Culture code.</param>
     public void SetLanguage(string languageCode) => Current = LanguageCatalog.Find(languageCode);
 
     /// <summary>Text of a key in the current language (falls back to English, then to "[key]").</summary>
     /// <param name="key">Translation key.</param>
-    public string Get(string key) => GetIn(Current.Code, key);
+    public string Get(string key) => Overrides.TryGetValue(key, out var text) ? text : GetIn(Current.Code, key);
 
-    /// <summary>Text of a key in a specific language, regardless of the current one.</summary>
+    /// <summary>Original text of a key in a specific language, regardless of the current one.</summary>
     /// <param name="languageCode">Culture code.</param>
     /// <param name="key">Translation key.</param>
     public string GetIn(string languageCode, string key)

@@ -19,6 +19,7 @@ public sealed class OptionsScene : Scene
     private readonly IScene _returnTo;
     private readonly Menu _menu;
     private readonly MenuItem _effectsItem;
+    private readonly MenuItem _tauntsItem;
 
     /// <summary>Builds the options menu.</summary>
     /// <param name="services">Shared game services.</param>
@@ -36,7 +37,14 @@ public sealed class OptionsScene : Scene
             Services.SetVisualEffects,
             OnOffText);
 
-        _menu = new Menu { Top = 160f, Width = 780f, RowHeight = 48f, TextScale = 0.9f, OnBack = GoBack }
+        _tauntsItem = new ChoiceItem<bool>(
+            () => Text.Get("options.taunts"),
+            OnOff,
+            () => settings.Taunts,
+            Services.SetTaunts,
+            OnOffText);
+
+        _menu = new Menu { Top = 134f, Width = 780f, RowHeight = 46f, TextScale = 0.9f, OnBack = GoBack }
             .Add(new ChoiceItem<Language>(
                 () => Text.Get("options.language"),
                 LanguageCatalog.All,
@@ -73,7 +81,15 @@ public sealed class OptionsScene : Scene
                 Services.SetTheme,
                 theme => Text.Get($"theme.{theme}")))
             .Add(_effectsItem)
-            .Add(new ButtonItem(() => Text.Get("options.back"), GoBack));
+            .Add(_tauntsItem);
+
+        // It needs a keyboard, and nobody changes shirts in the middle of a match.
+        if (services.Platform.HasWindow && returnTo is MainMenuScene)
+        {
+            _menu.Add(new ButtonItem(() => Text.Get("options.editTeams"), () => Services.Scenes.Switch(new TeamEditorScene(Services, this))));
+        }
+
+        _menu.Add(new ButtonItem(() => Text.Get("options.back"), GoBack));
     }
 
     /// <inheritdoc />
@@ -96,7 +112,7 @@ public sealed class OptionsScene : Scene
 
     /// <summary>Explains the highlighted row when it needs explaining; otherwise the controls.</summary>
     private string ContextHelp() =>
-        Text.Get(_menu.Selected == _effectsItem ? "options.visualEffects.help" : "controls.line1");
+        Text.Get(_menu.Selected == _effectsItem ? "options.visualEffects.help" : _menu.Selected == _tauntsItem ? "options.taunts.help" : "controls.line1");
 
     /// <summary>"On" or "Off" in the current language.</summary>
     private string OnOffText(bool value) => Text.Get(value ? "options.on" : "options.off");

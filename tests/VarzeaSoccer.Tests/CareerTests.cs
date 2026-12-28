@@ -104,14 +104,19 @@ public class CareerTests
     }
 
     [Theory]
-    [InlineData(45)]
-    [InlineData(65)]
-    [InlineData(85)]
-    public void Every_career_reaches_the_end_sooner_or_later(int winChance)
+    [InlineData("BR", 45)]
+    [InlineData("BR", 85)]
+    [InlineData("AR", 45)]
+    [InlineData("AR", 85)]
+    [InlineData("IT", 45)]
+    [InlineData("IT", 85)]
+    [InlineData("EN", 45)]
+    [InlineData("EN", 85)]
+    public void Every_career_reaches_the_end_sooner_or_later(string country, int winChance)
     {
         for (var seed = 0; seed < 20; seed++)
         {
-            Assert.InRange(PlayWholeCareer(seed, winChance), 30, 3000);
+            Assert.InRange(PlayWholeCareer(country, seed, winChance), 30, 3000);
         }
     }
 
@@ -159,18 +164,18 @@ public class CareerTests
         Assert.InRange(CpuProfile.At(1.6f).KeeperError, CpuProfile.Legend.KeeperError, CpuProfile.Regular.KeeperError);
     }
 
-    private static CareerProgress NewCareer()
+    private static CareerProgress NewCareer(string country = "BR")
     {
         var career = new CareerProgress();
-        career.Begin(TeamCatalog.Of("BR").First());
+        career.Begin(TeamCatalog.Of(country).First());
         return career;
     }
 
     /// <summary>Always plays the last open stage. Returns the matches played.</summary>
-    private static int PlayWholeCareer(int seed, int winChance)
+    private static int PlayWholeCareer(string country, int seed, int winChance)
     {
         var random = new Random(seed);
-        var career = NewCareer();
+        var career = NewCareer(country);
         var matches = 0;
         while (!career.DeservesEnding() && matches < 5000)
         {

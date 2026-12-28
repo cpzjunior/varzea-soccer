@@ -122,6 +122,7 @@ public sealed class VarzeaGame : Game
         var settings = settingsStore.Load();
         var championshipStore = new JsonFileStore<ChampionshipSave>(saves, "championship.json", save => save.Sanitize());
         var careerStore = new JsonFileStore<CareerSave>(saves, "career.json", save => save.Sanitize());
+        var teamEditsStore = new JsonFileStore<TeamEdits>(saves, "teams.json", edits => edits.Sanitize());
 
         var initialLanguage = settings.Language ?? LanguageCatalog.FromCulture(CultureInfo.CurrentUICulture).Code;
         var localizer = Localizer.Load(
@@ -138,7 +139,7 @@ public sealed class VarzeaGame : Game
             GraphicsDevice,
             name => TitleContainer.OpenStream(Path.Combine(Content.RootDirectory, "Sprites", name)));
         _scenes = new SceneManager();
-        _services = new GameServices(this, _platform, settings, settingsStore, championshipStore, careerStore, localizer, _audio, _music, _renderer, _input, _scenes);
+        _services = new GameServices(this, _platform, settings, settingsStore, championshipStore, careerStore, teamEditsStore, localizer, _audio, _music, _renderer, _input, _scenes);
 
         if (settings.Fullscreen)
         {

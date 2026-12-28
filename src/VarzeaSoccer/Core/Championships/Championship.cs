@@ -25,8 +25,38 @@ public enum ChampionshipId
     /// <summary>Mundial Intervárzeas.</summary>
     Mundial,
 
-    /// <summary>Torneio do Churrasco, where careers begin.</summary>
+    /// <summary>Torneio do Churrasco, where Brazilian careers begin.</summary>
     Churrasco,
+
+    /// <summary>Torneo del Asado, where Argentine careers begin.</summary>
+    Asado,
+
+    /// <summary>Copa Potrero Argentina.</summary>
+    CopaArgentina,
+
+    /// <summary>Campeonato de Potrero Argentino.</summary>
+    Argentino,
+
+    /// <summary>Copa Várzea da Europa.</summary>
+    Europa,
+
+    /// <summary>Torneo della Grigliata, where Italian careers begin.</summary>
+    Grigliata,
+
+    /// <summary>Coppa del Campetto.</summary>
+    CoppaCampetto,
+
+    /// <summary>Campionato del Campetto.</summary>
+    CampionatoCampetto,
+
+    /// <summary>Sunday Roast Trophy, where English careers begin.</summary>
+    SundayRoast,
+
+    /// <summary>Muddy Pitch Cup.</summary>
+    MuddyPitch,
+
+    /// <summary>Sunday League Championship.</summary>
+    SundayLeague,
 }
 
 /// <summary>Places for the teams of some countries.</summary>
@@ -39,7 +69,7 @@ public sealed record Quota(int Places, params string[] Countries);
 /// enter, so a new team in the catalog is a candidate without changing anything here.
 /// </summary>
 /// <param name="Id">Identifies it.</param>
-/// <param name="Name">A proper name: the same in every language.</param>
+/// <param name="Name">A proper name: the same in every translation. The national ones use the language of the country.</param>
 /// <param name="Groups">Groups where everybody plays everybody once, or 0 for none.</param>
 /// <param name="HasKnockout">True if it ends with knockout rounds.</param>
 /// <param name="Quotas">Who enters.</param>
@@ -59,12 +89,25 @@ public sealed record Championship(ChampionshipId Id, string Name, int Groups, bo
     {
         new(ChampionshipId.CopaBrasil, "Copa Várzea do Brasil", 0, true, new Quota(16, "BR")),
         new(ChampionshipId.Brasileiro, "Campeonato de Várzea Brasileiro", 1, false, new Quota(20, "BR")),
+        new(ChampionshipId.CopaArgentina, "Copa Potrero Argentina", 0, true, new Quota(16, "AR")),
+        new(ChampionshipId.Argentino, "Campeonato de Potrero Argentino", 1, false, new Quota(20, "AR")),
+        new(ChampionshipId.CoppaCampetto, "Coppa del Campetto", 0, true, new Quota(16, "IT")),
+        new(ChampionshipId.CampionatoCampetto, "Campionato del Campetto", 1, false, new Quota(20, "IT")),
+        new(ChampionshipId.MuddyPitch, "Muddy Pitch Cup", 0, true, new Quota(16, "EN")),
+        new(ChampionshipId.SundayLeague, "Sunday League Championship", 1, false, new Quota(20, "EN")),
         new(ChampionshipId.Americas, "Copa Várzea das Américas", 0, true, new Quota(32, SouthAmerica.Append("US").Append("MX").ToArray())),
-        new(ChampionshipId.Campinhos, "Liga dos Campinhos da Várzea", 0, true, new Quota(16, Europe)),
+        new(ChampionshipId.Europa, "Copa Várzea da Europa", 0, true, new Quota(32, Europe)),
+        new(ChampionshipId.Campinhos, "Liga dos Campinhos da Várzea", 8, true, new Quota(32, Europe)),
         new(ChampionshipId.LiberaDores, "Copa Libera Dores da Várzea", 8, true, new Quota(11, "BR"), new Quota(5, "AR"), new Quota(16, Neighbors)),
         new(ChampionshipId.Mundial, "Mundial Intervárzeas", 8, true, new Quota(17, Europe), new Quota(7, "MA", "ZA", "SA", "KR", "US", "MX", "NZ"), new Quota(8, SouthAmerica)),
-        new(ChampionshipId.Churrasco, "Torneio do Churrasco", 0, true, new Quota(8, "BR")),
+        new(ChampionshipId.Churrasco, "Torneio do Churrasco", 0, true, new Quota(8, "BR")) { IsCareerOnly = true },
+        new(ChampionshipId.Asado, "Torneo del Asado", 0, true, new Quota(8, "AR")) { IsCareerOnly = true },
+        new(ChampionshipId.Grigliata, "Torneo della Grigliata", 0, true, new Quota(8, "IT")) { IsCareerOnly = true },
+        new(ChampionshipId.SundayRoast, "Sunday Roast Trophy", 0, true, new Quota(8, "EN")) { IsCareerOnly = true },
     };
+
+    /// <summary>True if the menu does not offer it.</summary>
+    public bool IsCareerOnly { get; init; }
 
     /// <summary>Number of teams.</summary>
     public int Size => Quotas.Sum(quota => quota.Places);
