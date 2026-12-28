@@ -44,7 +44,7 @@ public sealed class OptionsScene : Scene
             Services.SetTaunts,
             OnOffText);
 
-        _menu = new Menu { Top = 134f, Width = 780f, RowHeight = 46f, TextScale = 0.9f, OnBack = GoBack }
+        _menu = new Menu { Top = 126f, Width = 780f, RowHeight = 43f, TextScale = 0.9f, OnBack = GoBack }
             .Add(new ChoiceItem<Language>(
                 () => Text.Get("options.language"),
                 LanguageCatalog.All,
@@ -89,7 +89,8 @@ public sealed class OptionsScene : Scene
             _menu.Add(new ButtonItem(() => Text.Get("options.editTeams"), () => Services.Scenes.Switch(new TeamEditorScene(Services, this))));
         }
 
-        _menu.Add(new ButtonItem(() => Text.Get("options.back"), GoBack));
+        _menu.Add(new ButtonItem(() => Text.Get("options.varzea"), () => Services.Scenes.Switch(ChapterScene.AboutVarzea(Services, this))))
+            .Add(new ButtonItem(() => Text.Get("options.back"), GoBack));
     }
 
     /// <inheritdoc />

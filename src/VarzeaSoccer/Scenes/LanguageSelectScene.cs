@@ -48,10 +48,10 @@ public sealed class LanguageSelectScene : Scene
         _menu.Draw(renderer);
     }
 
-    /// <summary>Saves the language and goes to the main menu.</summary>
+    /// <summary>Saves the language, explains the title of the game, and goes to the main menu.</summary>
     private void Choose(Language language)
     {
         Services.SetLanguage(language.Code);
-        Services.Scenes.Switch(new MainMenuScene(Services));
+        Services.Scenes.Switch(ChapterScene.AboutVarzea(Services, new MainMenuScene(Services)));
     }
 }

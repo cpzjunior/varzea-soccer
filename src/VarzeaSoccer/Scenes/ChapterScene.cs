@@ -22,17 +22,22 @@ public sealed class ChapterScene : Scene
     /// <summary>Creates the page.</summary>
     /// <param name="services">Shared game services.</param>
     /// <param name="chapter">Middle of the keys, with the country: <c>chapter.BR.Mundial.title</c> and <c>.text</c>.</param>
-    /// <param name="number">Number of the chapter, or 0 for the end.</param>
+    /// <param name="number">Number of the chapter, 0 for the end, or null for a page that is not part of a career.</param>
     /// <param name="team">Name of the player's team.</param>
     /// <param name="next">Screen that comes after it.</param>
-    public ChapterScene(GameServices services, string chapter, int number, string team, IScene next)
+    public ChapterScene(GameServices services, string chapter, int? number, string team, IScene next)
         : base(services)
     {
-        _number = number == 0 ? Text.Get("chapter.end") : Text.Format("chapter.number", number);
+        _number = number is { } value ? value == 0 ? Text.Get("chapter.end") : Text.Format("chapter.number", value) : GameInfo.Title;
         _title = Text.Get($"chapter.{chapter}.title");
         _story = Text.Format($"chapter.{chapter}.text", team);
         _next = next;
     }
+
+    /// <summary>What the first word of the title means: not even every Brazilian knows.</summary>
+    /// <param name="services">Shared game services.</param>
+    /// <param name="next">Screen that comes after it.</param>
+    public static ChapterScene AboutVarzea(GameServices services, IScene next) => new(services, "Varzea", null, string.Empty, next);
 
     private int VisibleLetters => (int)(_seconds * LettersPerSecond);
 

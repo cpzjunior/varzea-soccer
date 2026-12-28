@@ -101,6 +101,7 @@ public class LocalizationTests
         keys.AddRange(new[] { "won", "lost" }.SelectMany(end => Enumerable.Range(0, ChampionshipScene.EndingLines).Select(i => $"champ.{end}.{i}")));
         keys.AddRange(Enum.GetValues<KitColor>().Select(color => $"kit.{color}"));
         keys.AddRange(Enum.GetValues<CareerRank>().Select(rank => $"rank.{rank}"));
+        keys.AddRange(["chapter.Varzea.title", "chapter.Varzea.text"]);
         keys.AddRange(CareerPath.Countries.SelectMany(country => CareerPath.Of(country).Select(stage => $"{stage.Id}").Append("End").SelectMany(id => new[] { $"chapter.{country}.{id}.title", $"chapter.{country}.{id}.text" })));
         keys.AddRange(Enum.GetValues<PenaltyOutcome>().Select(outcome => $"shootout.{outcome}"));
 

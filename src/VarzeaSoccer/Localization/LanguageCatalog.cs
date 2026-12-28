@@ -25,8 +25,11 @@ public static class LanguageCatalog
     /// <summary>Spanish.</summary>
     public static Language Spanish { get; } = new("es", "Español");
 
+    /// <summary>Italian.</summary>
+    public static Language Italian { get; } = new("it", "Italiano");
+
     /// <summary>All languages, in menu order.</summary>
-    public static IReadOnlyList<Language> All { get; } = new[] { English, PortugueseBrazil, Spanish };
+    public static IReadOnlyList<Language> All { get; } = new[] { English, PortugueseBrazil, Spanish, Italian };
 
     /// <summary>Language used when a key or a language is missing.</summary>
     public static Language Fallback => English;
@@ -45,6 +48,7 @@ public static class LanguageCatalog
     {
         "pt" => PortugueseBrazil,
         "es" => Spanish,
+        "it" => Italian,
         _ => English,
     };
 }

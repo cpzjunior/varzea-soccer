@@ -18,14 +18,19 @@ public class TeamCatalogTests
     }
 
     [Fact]
-    public void There_are_112_teams_and_the_ones_of_a_country_are_together()
+    public void There_are_203_teams_and_the_ones_of_a_country_are_together()
     {
-        Assert.Equal(112, TeamCatalog.All.Count);
+        Assert.Equal(203, TeamCatalog.All.Count);
         Assert.Equal(24, TeamCatalog.Countries.Count);
         Assert.Equal(20, TeamCatalog.Of("BR").Count());
         Assert.Equal(20, TeamCatalog.Of("AR").Count());
         Assert.Equal(20, TeamCatalog.Of("IT").Count());
         Assert.Equal(20, TeamCatalog.Of("EN").Count());
+        Assert.Equal(20, TeamCatalog.Of("ES").Count());
+        Assert.Equal(20, TeamCatalog.Of("PT").Count());
+        Assert.Equal(20, TeamCatalog.Of("FR").Count());
+        Assert.Equal(20, TeamCatalog.Of("DE").Count());
+        Assert.Equal(20, TeamCatalog.Of("NL").Count());
         Assert.Equal(TeamCatalog.All, TeamCatalog.Countries.SelectMany(TeamCatalog.Of));
     }
 

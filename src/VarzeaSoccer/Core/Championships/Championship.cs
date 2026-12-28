@@ -57,6 +57,51 @@ public enum ChampionshipId
 
     /// <summary>Sunday League Championship.</summary>
     SundayLeague,
+
+    /// <summary>Torneo de la Paella, where Spanish careers begin.</summary>
+    Paella,
+
+    /// <summary>Copa del Descampado.</summary>
+    CopaDescampado,
+
+    /// <summary>Liga del Descampado.</summary>
+    LigaDescampado,
+
+    /// <summary>Torneio da Sardinhada, where Portuguese careers begin.</summary>
+    Sardinhada,
+
+    /// <summary>Taça do Pelado.</summary>
+    TacaPelado,
+
+    /// <summary>Campeonato do Pelado.</summary>
+    CampeonatoPelado,
+
+    /// <summary>Tournoi du Saucisson, where French careers begin.</summary>
+    Saucisson,
+
+    /// <summary>Coupe du Terrain Vague.</summary>
+    CoupeTerrainVague,
+
+    /// <summary>Championnat du Terrain Vague.</summary>
+    ChampionnatTerrainVague,
+
+    /// <summary>Bratwurst-Turnier, where German careers begin.</summary>
+    Bratwurst,
+
+    /// <summary>Bolzplatz-Pokal.</summary>
+    BolzplatzPokal,
+
+    /// <summary>Bolzplatz-Liga.</summary>
+    BolzplatzLiga,
+
+    /// <summary>Bitterballentoernooi, where Dutch careers begin.</summary>
+    Bitterballen,
+
+    /// <summary>Trapveldbeker.</summary>
+    Trapveldbeker,
+
+    /// <summary>Trapveldcompetitie.</summary>
+    Trapveldcompetitie,
 }
 
 /// <summary>Places for the teams of some countries.</summary>
@@ -95,6 +140,16 @@ public sealed record Championship(ChampionshipId Id, string Name, int Groups, bo
         new(ChampionshipId.CampionatoCampetto, "Campionato del Campetto", 1, false, new Quota(20, "IT")),
         new(ChampionshipId.MuddyPitch, "Muddy Pitch Cup", 0, true, new Quota(16, "EN")),
         new(ChampionshipId.SundayLeague, "Sunday League Championship", 1, false, new Quota(20, "EN")),
+        new(ChampionshipId.CopaDescampado, "Copa del Descampado", 0, true, new Quota(16, "ES")),
+        new(ChampionshipId.LigaDescampado, "Liga del Descampado", 1, false, new Quota(20, "ES")),
+        new(ChampionshipId.TacaPelado, "Taça do Pelado", 0, true, new Quota(16, "PT")),
+        new(ChampionshipId.CampeonatoPelado, "Campeonato do Pelado", 1, false, new Quota(20, "PT")),
+        new(ChampionshipId.CoupeTerrainVague, "Coupe du Terrain Vague", 0, true, new Quota(16, "FR")),
+        new(ChampionshipId.ChampionnatTerrainVague, "Championnat du Terrain Vague", 1, false, new Quota(20, "FR")),
+        new(ChampionshipId.BolzplatzPokal, "Bolzplatz-Pokal", 0, true, new Quota(16, "DE")),
+        new(ChampionshipId.BolzplatzLiga, "Bolzplatz-Liga", 1, false, new Quota(20, "DE")),
+        new(ChampionshipId.Trapveldbeker, "Trapveldbeker", 0, true, new Quota(16, "NL")),
+        new(ChampionshipId.Trapveldcompetitie, "Trapveldcompetitie", 1, false, new Quota(20, "NL")),
         new(ChampionshipId.Americas, "Copa Várzea das Américas", 0, true, new Quota(32, SouthAmerica.Append("US").Append("MX").ToArray())),
         new(ChampionshipId.Europa, "Copa Várzea da Europa", 0, true, new Quota(32, Europe)),
         new(ChampionshipId.Campinhos, "Liga dos Campinhos da Várzea", 8, true, new Quota(32, Europe)),
@@ -104,6 +159,11 @@ public sealed record Championship(ChampionshipId Id, string Name, int Groups, bo
         new(ChampionshipId.Asado, "Torneo del Asado", 0, true, new Quota(8, "AR")) { IsCareerOnly = true },
         new(ChampionshipId.Grigliata, "Torneo della Grigliata", 0, true, new Quota(8, "IT")) { IsCareerOnly = true },
         new(ChampionshipId.SundayRoast, "Sunday Roast Trophy", 0, true, new Quota(8, "EN")) { IsCareerOnly = true },
+        new(ChampionshipId.Paella, "Torneo de la Paella", 0, true, new Quota(8, "ES")) { IsCareerOnly = true },
+        new(ChampionshipId.Sardinhada, "Torneio da Sardinhada", 0, true, new Quota(8, "PT")) { IsCareerOnly = true },
+        new(ChampionshipId.Saucisson, "Tournoi du Saucisson", 0, true, new Quota(8, "FR")) { IsCareerOnly = true },
+        new(ChampionshipId.Bratwurst, "Bratwurst-Turnier", 0, true, new Quota(8, "DE")) { IsCareerOnly = true },
+        new(ChampionshipId.Bitterballen, "Bitterballentoernooi", 0, true, new Quota(8, "NL")) { IsCareerOnly = true },
     };
 
     /// <summary>True if the menu does not offer it.</summary>

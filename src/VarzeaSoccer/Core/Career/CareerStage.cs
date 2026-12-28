@@ -25,6 +25,11 @@ public static class CareerPath
         ["AR"] = Path(ChampionshipId.Asado, ChampionshipId.CopaArgentina, ChampionshipId.Argentino, ChampionshipId.Americas, ChampionshipId.LiberaDores),
         ["IT"] = Path(ChampionshipId.Grigliata, ChampionshipId.CoppaCampetto, ChampionshipId.CampionatoCampetto, ChampionshipId.Europa, ChampionshipId.Campinhos),
         ["EN"] = Path(ChampionshipId.SundayRoast, ChampionshipId.MuddyPitch, ChampionshipId.SundayLeague, ChampionshipId.Europa, ChampionshipId.Campinhos),
+        ["ES"] = Path(ChampionshipId.Paella, ChampionshipId.CopaDescampado, ChampionshipId.LigaDescampado, ChampionshipId.Europa, ChampionshipId.Campinhos),
+        ["PT"] = Path(ChampionshipId.Sardinhada, ChampionshipId.TacaPelado, ChampionshipId.CampeonatoPelado, ChampionshipId.Europa, ChampionshipId.Campinhos),
+        ["FR"] = Path(ChampionshipId.Saucisson, ChampionshipId.CoupeTerrainVague, ChampionshipId.ChampionnatTerrainVague, ChampionshipId.Europa, ChampionshipId.Campinhos),
+        ["DE"] = Path(ChampionshipId.Bratwurst, ChampionshipId.BolzplatzPokal, ChampionshipId.BolzplatzLiga, ChampionshipId.Europa, ChampionshipId.Campinhos),
+        ["NL"] = Path(ChampionshipId.Bitterballen, ChampionshipId.Trapveldbeker, ChampionshipId.Trapveldcompetitie, ChampionshipId.Europa, ChampionshipId.Campinhos),
     };
 
     /// <summary>Countries whose teams may have a career.</summary>

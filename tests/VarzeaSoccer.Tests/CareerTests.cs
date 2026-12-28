@@ -21,8 +21,8 @@ public class CareerTests
             Assert.All(CareerPath.Of(country), stage => Assert.True(TeamCatalog.Of(country).All(Championship.Of(stage.Id).Accepts)));
         }
 
-        Assert.DoesNotContain(TeamCatalog.Of("FR"), CareerPath.Accepts);
-        Assert.Throws<ArgumentException>(() => new CareerProgress().Begin(TeamCatalog.Of("FR").First()));
+        Assert.DoesNotContain(TeamCatalog.Of("KR"), CareerPath.Accepts);
+        Assert.Throws<ArgumentException>(() => new CareerProgress().Begin(TeamCatalog.Of("KR").First()));
     }
 
     [Fact]
@@ -112,6 +112,16 @@ public class CareerTests
     [InlineData("IT", 85)]
     [InlineData("EN", 45)]
     [InlineData("EN", 85)]
+    [InlineData("ES", 45)]
+    [InlineData("ES", 85)]
+    [InlineData("PT", 45)]
+    [InlineData("PT", 85)]
+    [InlineData("FR", 45)]
+    [InlineData("FR", 85)]
+    [InlineData("DE", 45)]
+    [InlineData("DE", 85)]
+    [InlineData("NL", 45)]
+    [InlineData("NL", 85)]
     public void Every_career_reaches_the_end_sooner_or_later(string country, int winChance)
     {
         for (var seed = 0; seed < 20; seed++)
@@ -142,7 +152,7 @@ public class CareerTests
             Assert.Equal(saved.Progress.SeenChapters, loaded.SeenChapters);
 
             // A team without a career takes its championship away.
-            saved.Progress.Team = TeamCatalog.Of("FR").First().Tag;
+            saved.Progress.Team = TeamCatalog.Of("KR").First().Tag;
             store.Save(saved);
             loaded = store.Load().Progress;
             Assert.Null(loaded.Team);
