@@ -35,6 +35,7 @@ The game has a quick match, 23 championships, nine country careers with six stag
 * Saves are JSON files (settings, career, championship, edited teams) in the `VarzeaSoccer` folder of the user's application data.
 * Debug builds enable F9 (win match) and F10 (lose match) for testing the career.
 * F2 saves a PNG screenshot and F3 starts and stops an MP4 recording without sound (needs ffmpeg on the PATH), in Debug and Release builds.
+* Documentation: five chapters in `docs/` (`01-architecture`, `02-match`, `03-how-to`, `04-chaos-and-career`, `05-art-and-audio`), each with `README.md` (en), `.es`, `.it`, `.pt-BR` and a dense `README.ai.md`.
 * Media: in-game screenshots (PNG, 1280x720, F2, UI in English) in `docs/media/images/` and gameplay videos (MP4, H.264, 1280x720, 53 fps, trimmed from F3 recordings, no audio track) in `docs/media/videos/`; the `video-*.png` images are stills from the videos.
 * Releases: `scripts/publish.ps1` (PowerShell 7.4+) checks that the csproj `<Version>` matches `GameInfo.Version`, runs the tests and writes one self-contained package per runtime to `artifacts/release/<version>/`.
 * Code, comments and XML documentation are written in English. Human READMEs exist in en, es, it and pt-BR, following the `README.{locale}.md` naming pattern.

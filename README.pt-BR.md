@@ -117,18 +117,13 @@ finais da carreira.
 
 ## Aprenda com o código
 
-| Onde | O que você vai aprender |
+| Capítulo | O que você vai aprender |
 |---|---|
-| [`Core/Match.cs`](src/VarzeaSoccer/Core/Match.cs) | As regras e a física da partida, em C# puro que não conhece o MonoGame |
-| [`Core/Ai`](src/VarzeaSoccer/Core/Ai) | Como o computador decide e como os seus companheiros ajudam |
-| [`Core/Chaos`](src/VarzeaSoccer/Core/Chaos) | Um diretor que agenda as piadas, para sempre ter uma chegando |
-| [`Core/Championships`](src/VarzeaSoccer/Core/Championships) | Campeonatos como dados: formatos, sorteio, tabela e chaveamento |
-| [`Core/Career`](src/VarzeaSoccer/Core/Career) | Etapas, reputação e regras de desbloqueio |
-| [`Scenes`](src/VarzeaSoccer/Scenes) | Uma classe por tela e como as telas se trocam |
-| [`Content/Lang`](src/VarzeaSoccer/Content/Lang) | Todos os textos do jogo, um arquivo por idioma |
-| [`Audio`](src/VarzeaSoccer/Audio) | Sons e música sintetizados sem arquivos |
-| [`scripts/build-sprites.py`](scripts/build-sprites.py) | Sprites desenhados por código, pintados com qualquer uniforme |
-| [`tests`](tests/VarzeaSoccer.Tests) | Como as regras, os saves e as traduções são protegidos |
+| [1. Arquitetura](docs/01-architecture/README.pt-BR.md) | Como o código está organizado, a vida de um quadro, eventos e padrões |
+| [2. A partida](docs/02-match/README.pt-BR.md) | Física da bola, passes, campos, como o computador pensa e a força dos times |
+| [3. Receitas](docs/03-how-to/README.pt-BR.md) | Passo a passo: um time, um campeonato, um campo, uma piada, um idioma... |
+| [4. Caos e carreira](docs/04-chaos-and-career/README.pt-BR.md) | O diretor das piadas, o narrador, sorteios, reputação e a história como dados |
+| [5. Arte e áudio](docs/05-art-and-audio/README.pt-BR.md) | Sprites, troféus, sons e música feitos por código |
 
 Regras garantidas pelo build: warnings são erros, sem implicit usings, nullable reference
 types e **documentação XML obrigatória** em todo membro público.

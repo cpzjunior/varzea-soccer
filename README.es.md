@@ -117,18 +117,13 @@ los últimos capítulos de la carrera.
 
 ## Aprende del código
 
-| Dónde | Qué vas a aprender |
+| Capítulo | Qué vas a aprender |
 |---|---|
-| [`Core/Match.cs`](src/VarzeaSoccer/Core/Match.cs) | Las reglas y la física del partido, en C# puro que no conoce MonoGame |
-| [`Core/Ai`](src/VarzeaSoccer/Core/Ai) | Cómo decide la computadora y cómo ayudan tus compañeros |
-| [`Core/Chaos`](src/VarzeaSoccer/Core/Chaos) | Un director que programa las bromas, para que siempre venga una |
-| [`Core/Championships`](src/VarzeaSoccer/Core/Championships) | Campeonatos como datos: formatos, sorteo, tabla y cuadro |
-| [`Core/Career`](src/VarzeaSoccer/Core/Career) | Etapas, reputación y reglas de desbloqueo |
-| [`Scenes`](src/VarzeaSoccer/Scenes) | Una clase por pantalla y cómo se cambia de pantalla |
-| [`Content/Lang`](src/VarzeaSoccer/Content/Lang) | Todos los textos del juego, un archivo por idioma |
-| [`Audio`](src/VarzeaSoccer/Audio) | Sonidos y música sintetizados sin archivos |
-| [`scripts/build-sprites.py`](scripts/build-sprites.py) | Sprites dibujados por código, pintados con cualquier camiseta |
-| [`tests`](tests/VarzeaSoccer.Tests) | Cómo se protegen las reglas, las partidas guardadas y las traducciones |
+| [1. Arquitectura](docs/01-architecture/README.es.md) | Cómo está organizado el código, la vida de un cuadro, eventos y patrones |
+| [2. El partido](docs/02-match/README.es.md) | Física de la pelota, pases, canchas, cómo piensa la computadora y la fuerza de los equipos |
+| [3. Recetas](docs/03-how-to/README.es.md) | Paso a paso: un equipo, un campeonato, una cancha, un chiste, un idioma... |
+| [4. Caos y carrera](docs/04-chaos-and-career/README.es.md) | El director de los chistes, el narrador, sorteos, reputación y la historia como datos |
+| [5. Arte y audio](docs/05-art-and-audio/README.es.md) | Sprites, trofeos, sonidos y música hechos con código |
 
 Reglas garantizadas por la compilación: los warnings son errores, sin implicit usings,
 nullable reference types y **documentación XML obligatoria** en todo miembro público.

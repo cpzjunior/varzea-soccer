@@ -118,18 +118,13 @@ ultimi capitoli della carriera.
 
 ## Impara dal codice
 
-| Dove | Cosa imparerai |
+| Capitolo | Che cosa imparerai |
 |---|---|
-| [`Core/Match.cs`](src/VarzeaSoccer/Core/Match.cs) | Le regole e la fisica della partita, in C# puro che non conosce MonoGame |
-| [`Core/Ai`](src/VarzeaSoccer/Core/Ai) | Come decide il computer e come aiutano i tuoi compagni |
-| [`Core/Chaos`](src/VarzeaSoccer/Core/Chaos) | Un regista che programma le gag, così ce n'è sempre una in arrivo |
-| [`Core/Championships`](src/VarzeaSoccer/Core/Championships) | Campionati come dati: formati, sorteggio, classifica e tabellone |
-| [`Core/Career`](src/VarzeaSoccer/Core/Career) | Tappe, reputazione e regole di sblocco |
-| [`Scenes`](src/VarzeaSoccer/Scenes) | Una classe per schermata e come si passa dall'una all'altra |
-| [`Content/Lang`](src/VarzeaSoccer/Content/Lang) | Tutti i testi del gioco, un file per lingua |
-| [`Audio`](src/VarzeaSoccer/Audio) | Suoni e musica sintetizzati senza file |
-| [`scripts/build-sprites.py`](scripts/build-sprites.py) | Sprite disegnati dal codice, colorati con qualsiasi divisa |
-| [`tests`](tests/VarzeaSoccer.Tests) | Come si proteggono regole, salvataggi e traduzioni |
+| [1. Architettura](docs/01-architecture/README.it.md) | Come è organizzato il codice, la vita di un fotogramma, eventi e pattern |
+| [2. La partita](docs/02-match/README.it.md) | Fisica della palla, passaggi, campi, come pensa il computer e la forza delle squadre |
+| [3. Ricette](docs/03-how-to/README.it.md) | Passo per passo: una squadra, un campionato, un campo, una gag, una lingua... |
+| [4. Caos e carriera](docs/04-chaos-and-career/README.it.md) | Il regista delle gag, il telecronista, sorteggi, reputazione e la storia come dati |
+| [5. Arte e audio](docs/05-art-and-audio/README.it.md) | Sprite, trofei, suoni e musica fatti con il codice |
 
 Regole garantite dalla compilazione: i warning sono errori, niente implicit usings,
 nullable reference types e **documentazione XML obbligatoria** per ogni membro pubblico.
