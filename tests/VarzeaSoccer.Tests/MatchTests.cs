@@ -223,6 +223,107 @@ public class MatchTests
         Assert.Empty(lab.Goals);
     }
 
+    /// <summary>Goals in 100 shots against a computer goalkeeper, with nobody else around.</summary>
+    /// <param name="distance">From the ball to the goal line.</param>
+    private static int GoalsFrom(float distance)
+    {
+        var goals = 0;
+        for (var seed = 0; seed < 100; seed++)
+        {
+            var lab = new Lab(right: new CpuSquad(CpuProfile.Regular, seed));
+            var player = lab.Start();
+            for (var i = 1; i < lab.Match.Rules.PlayersPerSide; i++)
+            {
+                lab.Match.Team(Side.Right)[i].State = BodyState.Down;
+                lab.Match.Team(Side.Right)[i].StateSeconds = 60f;
+            }
+
+            lab.Give(player, new Vector2(1100f - distance - 19f, 260f));
+            lab.Run(0.5f);
+            var target = new Vector2(1100f, 260f + (seed % 21 - 10) * 7f);
+            lab.Match.LoseBall(Vector2.Normalize(target - lab.Match.Ball.Position) * 790f, climb: 80f);
+            lab.Match.Ball.IsShot = true;
+            lab.Match.Ball.LastTouch = Side.Left;
+            lab.Match.Ball.LastKicker = player;
+            lab.Run(3f, () => lab.Goals.Count > 0 || lab.Saves.Count > 0);
+            goals += lab.Goals.Count;
+        }
+
+        return goals;
+    }
+
+    [Fact]
+    public void A_shot_from_far_away_gives_the_goalkeeper_time_to_correct_the_guess()
+    {
+        Assert.InRange(GoalsFrom(800f), 0, 10);
+        Assert.True(GoalsFrom(350f) > GoalsFrom(800f));
+    }
+
+    [Fact]
+    public void A_goalkeeper_kicks_to_somebody_far_ahead()
+    {
+        var lab = new Lab(right: new CpuSquad(CpuProfile.Regular, 3));
+        lab.Start();
+        var team = lab.Match.Team(Side.Right);
+        lab.Give(team[0], new Vector2(1060f, 260f));
+
+        // The closest one is free, and it still is not a good idea.
+        team[1].Position = new Vector2(900f, 260f);
+        var kicks = new List<BallKicked>();
+        lab.Bus.Subscribe<BallKicked>(kicks.Add);
+        lab.Run(3f, () => kicks.Count > 0);
+
+        Assert.Same(team[0], Assert.Single(kicks).Player);
+        Assert.True(lab.Match.Ball.Landing.X < 1060f - 1100f * 0.25f, $"It lands at {lab.Match.Ball.Landing.X}.");
+    }
+
+    [Fact]
+    public void A_teammate_without_the_ball_gets_away_from_the_marker()
+    {
+        var lab = new Lab(left: new Statue(new CpuSquad(CpuProfile.Regular, 3)));
+        var carrier = lab.Start();
+        var mate = lab.Match.Team(Side.Left)[3];
+        var marker = lab.Match.Team(Side.Right)[1];
+        lab.Give(carrier, new Vector2(500f, 390f));
+        lab.Run(6f); // Enough to arrive and stop.
+
+        // Somebody comes to stand on the very place the teammate chose.
+        marker.Position = mate.Position + new Vector2(35f, 0f);
+        var place = marker.Position;
+        lab.Run(2f);
+
+        Assert.Same(carrier, lab.Match.Carrier);
+        Assert.True(Vector2.Distance(mate.Position, place) > 60f, $"Only {Vector2.Distance(mate.Position, place)} away.");
+    }
+
+    /// <summary>A computer team whose last player stands still with the ball.</summary>
+    private sealed class Statue(ISquadController squad) : ISquadController
+    {
+        public void Decide(IMatchView match, Side side, float deltaSeconds, PlayerCommand[] commands)
+        {
+            squad.Decide(match, side, deltaSeconds, commands);
+            commands[^1] = PlayerCommand.Idle;
+        }
+    }
+
+    [Fact]
+    public void In_the_small_area_the_goalkeeper_picks_a_side()
+    {
+        var sides = new HashSet<int>();
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var lab = new Lab(right: new CpuSquad(CpuProfile.Regular, seed));
+            var player = lab.Start();
+            var keeper = lab.Match.Team(Side.Right)[0];
+            keeper.Position = new Vector2(1070f, 260f);
+            lab.Give(player, new Vector2(990f, 260f));
+            lab.Run(0.35f);
+            sides.Add(MathF.Abs(keeper.Position.Y - 260f) < 5f ? 0 : MathF.Sign(keeper.Position.Y - 260f));
+        }
+
+        Assert.Equal(new[] { -1, 1 }, sides.Order());
+    }
+
     [Theory]
     [InlineData(-0.7f)]
     [InlineData(0.7f)]
@@ -1176,9 +1277,11 @@ public class ChaosTests
         lab.Give(keeper, new Vector2(1050f, 260f));
         thief.Position = new Vector2(1015f, 260f);
         lab.Commands[thief] = new PlayerCommand(Vector2.UnitX);
-        lab.Run(3f, () => lab.Match.Carrier is { IsKeeper: false });
+        lab.Run(3f, () => lab.Match.Carrier != keeper);
 
-        Assert.Equal(Side.Right, lab.Match.Carrier?.Side);
+        // Measured as the ball leaves: after that, anybody may come close again.
+        Assert.Null(lab.Match.Carrier);
+        Assert.Same(keeper, lab.Match.Ball.LastKicker);
         Assert.True(Vector2.Distance(thief.Position, keeper.Position) > 60f);
     }
 

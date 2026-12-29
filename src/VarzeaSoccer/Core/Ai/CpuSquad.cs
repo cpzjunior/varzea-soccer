@@ -21,6 +21,34 @@ public sealed class CpuSquad : ISquadController
     /// <summary>With a laser in the eyes, a goalkeeper reacts this much later and errs this much more.</summary>
     private const float DazzledFactor = 1.7f;
 
+    /// <summary>A goalkeeper who watches a shot for this long keeps about a third of the first mistake.</summary>
+    private const float KeeperFocusSeconds = 0.6f;
+
+    /// <summary>The goalkeeper kicks to somebody at least this part of the pitch ahead.</summary>
+    private const float KeeperKickReach = 0.3f;
+
+    /// <summary>Beyond this part of the pitch, more distance does not make a teammate a better target.</summary>
+    private const float KeeperKickFar = 0.5f;
+
+    /// <summary>How much each unit ahead is worth, against a unit of room around the teammate.</summary>
+    private const float KeeperKickAhead = 0.2f;
+
+    /// <summary>The small area, as drawn on the ground: how far it goes from the goal line, and half of its width.</summary>
+    private const float SmallAreaDepth = 120f;
+
+    private const float SmallAreaHalfWidth = 140f;
+
+    /// <summary>Directions a teammate looks in for a free spot, and how far, around the place in the formation.</summary>
+    private const int FreeDirections = 8;
+
+    private static readonly float[] FreeSteps = { 60f, 110f };
+
+    /// <summary>More room than this around a spot, on the way of the pass or to a teammate, is not better.</summary>
+    private const float EnoughRoom = 130f;
+
+    private const float EnoughLane = 60f;
+    private const float EnoughSpacing = 110f;
+
     /// <summary>A defender this far ahead of the ball has no reason to run back.</summary>
     private const float HoldDistance = 110f;
 
@@ -46,6 +74,7 @@ public sealed class CpuSquad : ISquadController
         public float CarrySeconds;
         public float ShotSeconds;
         public float? ShotError;
+        public float? SideGuess;
         public Vector2? Dive;
     }
 
@@ -244,12 +273,14 @@ public sealed class CpuSquad : ISquadController
             mind.Target = keeper.Position;
             if (mind.CarrySeconds >= KeeperHoldSeconds)
             {
-                // The ball goes over everybody, so what matters is the room around who gets it.
+                // The ball goes over everybody, so what matters is how far it takes the team and the
+                // room around who gets it. A short one only gives the rival another shot.
+                float Ahead(Footballer other) => (other.Position.X - keeper.Position.X) * attack;
                 var rivals = match.Team(keeper.Side.Opponent());
                 var mate = match.Team(keeper.Side)
-                    .Where(other => other != keeper && other.CanPlay && Vector2.Distance(other.Position, keeper.Position) > 130f)
+                    .Where(other => other != keeper && other.CanPlay && Ahead(other) > pitch.Width * KeeperKickReach)
                     .MaxBy(other => MathF.Min(140f, rivals.Min(rival => Vector2.Distance(rival.Position, other.Position)))
-                        - Vector2.Distance(other.Position, keeper.Position) * 0.12f);
+                        + MathF.Min(Ahead(other), pitch.Width * KeeperKickFar) * KeeperKickAhead);
                 mind.WantsPass = true;
                 mind.PassTarget = mate?.Position ?? pitch.Center;
             }
@@ -277,11 +308,23 @@ public sealed class CpuSquad : ISquadController
         {
             mind.Target = ball.Position;
         }
+
+        // This close there is no time to read the shot: pick a side, and leave the other one open.
+        var isInSmallArea = MathF.Abs(fromGoal.X) < SmallAreaDepth && MathF.Abs(fromGoal.Y) < SmallAreaHalfWidth;
+        if (!isAlone || !isInSmallArea)
+        {
+            mind.SideGuess = null;
+            return;
+        }
+
+        mind.SideGuess ??= _random.Next(2) == 0 ? -1f : 1f;
+        mind.Target += new Vector2(0f, mind.SideGuess.Value * _profile.KeeperError);
     }
 
     /// <summary>
     /// Reads a ball that comes fast to the goal: after the reaction time, once per shot, steps
-    /// aside or dives to where it will pass. A bad keeper reads it late and wrong.
+    /// aside or dives to where it will pass. A bad keeper reads it late and wrong, but the longer
+    /// the ball takes to arrive, the smaller the mistake.
     /// </summary>
     private void JudgeShot(IMatchView match, Footballer keeper, Mind mind, float deltaSeconds)
     {
@@ -310,7 +353,9 @@ public sealed class CpuSquad : ISquadController
             return;
         }
 
-        var gap = y + mind.ShotError.Value - keeper.Position.Y;
+        var watched = mind.ShotSeconds - _profile.ThinkSeconds * dazzle;
+        var error = mind.ShotError.Value * MathF.Exp(-watched / KeeperFocusSeconds);
+        var gap = y + error - keeper.Position.Y;
         mind.Target = new Vector2(keeper.Position.X, keeper.Position.Y + gap);
         if (MathF.Abs(gap) > 16f && seconds < 0.34f)
         {
@@ -435,7 +480,47 @@ public sealed class CpuSquad : ISquadController
             target.X = player.Position.X;
         }
 
-        mind.Target = pitch.Clamp(target, 36f);
+        target = pitch.Clamp(target, 36f);
+        mind.Target = teamHasBall ? FreeSpot(match, player, target) : target;
+    }
+
+    /// <summary>
+    /// Gets away from the markers: of the spots around the place in the formation, the one with the
+    /// most room, a clear way for the pass and no teammate already there.
+    /// </summary>
+    /// <param name="match">The match; somebody of the team has the ball.</param>
+    /// <param name="player">Who is looking for it.</param>
+    /// <param name="home">The place in the formation.</param>
+    private static Vector2 FreeSpot(IMatchView match, Footballer player, Vector2 home)
+    {
+        var pitch = match.Rules.Pitch;
+        var carrier = match.Carrier!;
+        var rivals = match.Team(player.Side.Opponent()).Where(rival => !rival.IsKeeper && rival.CanPlay).ToArray();
+        var mates = match.Team(player.Side).Where(mate => mate != player && !mate.IsKeeper).ToArray();
+        if (rivals.Length == 0)
+        {
+            return home;
+        }
+
+        float Score(Vector2 spot)
+        {
+            // Where the markers are going, and not where they are: they are running too.
+            var room = rivals.Min(rival => Vector2.Distance(rival.Position + rival.Velocity * 0.3f, spot));
+            var lane = rivals.Min(rival => Match.DistanceToSegment(rival.Position, carrier.Position, spot));
+            var spacing = mates.Min(mate => Vector2.Distance(mate.Position, spot));
+            return MathF.Min(room, EnoughRoom)
+                + MathF.Min(lane, EnoughLane) * 1.2f
+                + MathF.Min(spacing, EnoughSpacing) * 0.5f
+                + (spot.X - home.X) * player.Side.Attack() * 0.15f
+                - Vector2.Distance(spot, player.Position) * 0.15f;
+        }
+
+        var spots = FreeSteps.SelectMany(step => Enumerable.Range(0, FreeDirections).Select(i =>
+        {
+            var (sin, cos) = MathF.SinCos(MathF.Tau * i / FreeDirections);
+            return pitch.Clamp(home + new Vector2(cos, sin) * step, 36f);
+        }));
+        return spots.Prepend(home).MaxBy(Score);
     }
 
     /// <summary>

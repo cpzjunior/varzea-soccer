@@ -120,4 +120,13 @@ public class PitchTests
         Assert.Equal(PitchId.Flood, HomeGrounds.Of("ALT"));
         Assert.Equal(PitchId.Dirt, HomeGrounds.Of("BAI"));
     }
+
+    [Fact]
+    public void A_national_championship_visits_every_ground()
+    {
+        foreach (var country in TeamCatalog.Originals.GroupBy(team => team.Country).Where(country => country.Count() == 20))
+        {
+            Assert.All(Enum.GetValues<PitchId>(), id => Assert.InRange(country.Count(team => HomeGrounds.Of(team.Tag) == id), 2, 4));
+        }
+    }
 }

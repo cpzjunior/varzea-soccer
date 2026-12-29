@@ -104,7 +104,11 @@ slow mind follows an old ball.
 - **With the ball:** shoot, cross, pass or run at the goal, in this order.
 - **Without it:** the closest ones chase it, the next one covers the way to the goal, and the
   others mark or keep the formation, which slides with the ball.
-- **Goalkeeper:** stays between the ball and the goal, and dives with an error in the guess.
+  When the team has it, each one looks around their place for a spot with room, a clear pass and no
+  teammate.
+- **Goalkeeper:** stays between the ball and the goal, and dives with an error in the guess, which shrinks
+  while the ball travels. In the small area there is no time for that: they pick a side. They kick
+  to somebody at least 30% of the pitch ahead.
 
 A `CpuProfile` holds the numbers of a level:
 

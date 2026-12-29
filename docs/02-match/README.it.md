@@ -102,7 +102,11 @@ mente lenta segue una palla vecchia.
 - **Con la palla:** tirare, crossare, passare o correre verso la porta, in quest'ordine.
 - **Senza palla:** i più vicini la inseguono, il successivo copre la strada verso la porta, e gli altri
   marcano o tengono la formazione, che scivola con la palla.
-- **Portiere:** sta tra la palla e la porta, e si tuffa con un errore nella previsione.
+  Se ce l'ha la squadra, ognuno cerca intorno al suo posto un punto con spazio, passaggio libero e
+  senza compagni vicini.
+- **Portiere:** sta tra la palla e la porta, e si tuffa con un errore nella previsione, che
+  diminuisce mentre la palla viaggia. Nell'area piccola non c'è tempo: sceglie un lato. Rinvia verso
+  chi è almeno il 30% del campo più avanti.
 
 Un `CpuProfile` contiene i numeri di un livello:
 

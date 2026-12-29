@@ -105,7 +105,11 @@ parte de la dificultad: una mente lenta persigue una pelota vieja.
 - **Con la pelota:** tirar, centrar, pasar o correr al arco, en ese orden.
 - **Sin la pelota:** los más cercanos la persiguen, el siguiente cubre el camino al arco, y los demás
   marcan o mantienen la formación, que se desliza con la pelota.
-- **Arquero:** se queda entre la pelota y el arco, y se tira con un error en el cálculo.
+  Si la tiene el equipo, cada uno busca alrededor de su lugar un punto con espacio, pase libre y sin
+  compañeros cerca.
+- **Arquero:** se queda entre la pelota y el arco, y se tira con un error en el cálculo, que se
+  achica mientras la pelota viaja. En el área chica no hay tiempo: elige un lado. Saca hacia alguien
+  que esté al menos un 30% de la cancha más adelante.
 
 Un `CpuProfile` guarda los números de un nivel:
 

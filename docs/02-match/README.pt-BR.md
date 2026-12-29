@@ -104,7 +104,11 @@ da dificuldade: uma cabeça lenta segue uma bola velha.
 - **Com a bola:** chutar, cruzar, passar ou correr para o gol, nessa ordem.
 - **Sem a bola:** os mais próximos perseguem, o seguinte cobre o caminho do gol, e os outros marcam
   ou mantêm a formação, que desliza com a bola.
-- **Goleiro:** fica entre a bola e o gol e pula com um erro no palpite.
+  Com a posse do time, cada um procura em volta do seu lugar um ponto com espaço, passe livre e sem
+  colega por perto.
+- **Goleiro:** fica entre a bola e o gol e pula com um erro no palpite, que diminui enquanto a
+  bola viaja. Na pequena área não dá tempo: ele escolhe um lado. Chuta para quem está pelo menos 30%
+  do campo à frente.
 
 Um `CpuProfile` guarda os números de um nível:
 
